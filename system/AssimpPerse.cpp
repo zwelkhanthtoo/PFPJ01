@@ -7,6 +7,7 @@
 #include	"CTreeNode.h"
 #include	"utility.h"
 
+// School Assimp drop only ships the debug import lib.
 #pragma comment(lib, "assimp-vc143-mtd.lib")
 
 namespace GM31 {namespace GE {namespace {}

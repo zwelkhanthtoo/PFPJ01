@@ -77,11 +77,11 @@
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <IncludePath>C:\directxtk\include;C:\assimp\5.2.5\include;$(IncludePath)</IncludePath>
-    <LibraryPath>C:\directxtk\lib\x64\Release;$(LibraryPath)</LibraryPath>
+    <LibraryPath>C:\directxtk\lib\x64\Release;C:\assimp\5.2.5\lib;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <IncludePath>C:\directxtk\include;C:\assimp\5.2.5\include;$(IncludePath)</IncludePath>
-    <LibraryPath>C:\directxtk\lib\x64\Release;$(LibraryPath)</LibraryPath>
+    <LibraryPath>C:\directxtk\lib\x64\Release;C:\assimp\5.2.5\lib;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
@@ -104,7 +104,7 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>NOMINMAX</PreprocessorDefinitions>
+      <PreprocessorDefinitions>NOMINMAX;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
@@ -135,7 +135,7 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>NOMINMAX</PreprocessorDefinitions>
+      <PreprocessorDefinitions>NOMINMAX;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
@@ -152,9 +152,18 @@
     <ClInclude Include="gameobject\enemy.h" />
     <ClInclude Include="gameobject\field.h" />
     <ClInclude Include="gameobject\gameobject.h" />
+    <ClInclude Include="gameobject\guard.h" />
+    <ClInclude Include="gameobject\ninja.h" />
     <ClInclude Include="gameobject\player.h" />
     <ClInclude Include="gameobject\wall.h" />
     <ClInclude Include="main.h" />
+    <ClInclude Include="scene\CreditScene.h" />
+    <ClInclude Include="scene\MenuUi.h" />
+    <ClInclude Include="scene\DojoScene.h" />
+    <ClInclude Include="scene\NightHall.h" />
+    <ClInclude Include="scene\NightLight.h" />
+    <ClInclude Include="scene\ResultScene.h" />
+    <ClInclude Include="scene\TitleScene.h" />
     <ClInclude Include="scene\WallScene.h" />
     <ClInclude Include="system\AimOrientation.h" />
     <ClInclude Include="system\AssimpPerse.h" />
@@ -210,6 +219,7 @@
     <ClInclude Include="system\PlaneDrawer.h" />
     <ClInclude Include="system\RandomEngine.h" />
     <ClInclude Include="system\renderer.h" />
+    <ClInclude Include="system\RunResult.h" />
     <ClInclude Include="system\SceneClassFactory.h" />
     <ClInclude Include="system\scenemanager.h" />
     <ClInclude Include="system\SphereDrawer.h" />
@@ -224,9 +234,16 @@
     <ClCompile Include="game.cpp" />
     <ClCompile Include="gameobject\enemy.cpp" />
     <ClCompile Include="gameobject\field.cpp" />
+    <ClCompile Include="gameobject\guard.cpp" />
+    <ClCompile Include="gameobject\ninja.cpp" />
     <ClCompile Include="gameobject\player.cpp" />
     <ClCompile Include="gameobject\wall.cpp" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="scene\CreditScene.cpp" />
+    <ClCompile Include="scene\NightHall.cpp" />
+    <ClCompile Include="scene\DojoScene.cpp" />
+    <ClCompile Include="scene\ResultScene.cpp" />
+    <ClCompile Include="scene\TitleScene.cpp" />
     <ClCompile Include="scene\WallScene.cpp" />
     <ClCompile Include="system\AssimpPerse.cpp" />
     <ClCompile Include="system\BoneCombMatrix.cpp" />

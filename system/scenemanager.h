@@ -6,20 +6,28 @@
 #include "IScene.h"
 #include "noncopyable.h"
 
-// ‘O•ûéŒ¾
+// ????
 class IScene;
 
 class SceneManager : NonCopyable{
 
 	static inline std::unordered_map<std::string, std::unique_ptr<IScene>> m_scenes{};
 	static inline std::string m_currentSceneName{};
+	static inline std::string m_pendingSceneName{};
+
+	static void ChangeScene(std::string currentscenename);
 
 public:
+	static void Request(std::string);		// ???????
+	static void FlushRequest();				// ?????
 	static void SetCurrentScene(std::string);
 	static void Dispose();
 	static void Init();
 	static void Update(uint64_t deltatime);
 	static void Draw(uint64_t deltatime);
-	static IScene* GetCurrentScene() { return m_scenes[m_currentSceneName].get(); }
+	static IScene* GetCurrentScene();
+	static const std::string& GetCurrentSceneName() {
+		return m_currentSceneName;
+	}
 
 };

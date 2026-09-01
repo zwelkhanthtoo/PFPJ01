@@ -15,11 +15,16 @@ public:
 
     static void Init(ID3D11Device* device, ID3D11DeviceContext* context);
 
-    // デバッグ表示関数の登録
+    // ?f?o?b?O?\???????o?^
     static void RedistDebugFunction(std::function<void(void)> f);
 
+    static void BeginFrame();
+    static void EndFrame();
     static void Render();
 
     static void DisposeUI();
+
+    static ImFont* GetTitleFont();
+    static ImFont* GetMenuFont();
 };
 
