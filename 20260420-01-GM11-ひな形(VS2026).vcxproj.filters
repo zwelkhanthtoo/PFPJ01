@@ -189,6 +189,9 @@
     <ClInclude Include="system\utility.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
+    <ClInclude Include="system\WorldScanDrawer.h">
+      <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
     <ClInclude Include="system\imgui\imconfig.h">
       <Filter>ソース ファイル\system\imgui</Filter>
     </ClInclude>
@@ -244,6 +247,9 @@
       <Filter>ソース ファイル\scene</Filter>
     </ClInclude>
     <ClInclude Include="scene\WallScene.h">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\WorldScanScene.h">
       <Filter>ソース ファイル\scene</Filter>
     </ClInclude>
     <ClInclude Include="fpscontrol.h">
@@ -380,6 +386,9 @@
     <ClCompile Include="system\utility.cpp">
       <Filter>ソース ファイル\system</Filter>
     </ClCompile>
+    <ClCompile Include="system\WorldScanDrawer.cpp">
+      <Filter>ソース ファイル\system</Filter>
+    </ClCompile>
     <ClCompile Include="system\imgui\imgui.cpp">
       <Filter>ソース ファイル\system\imgui</Filter>
     </ClCompile>
@@ -431,6 +440,9 @@
     <ClCompile Include="scene\WallScene.cpp">
       <Filter>ソース ファイル\scene</Filter>
     </ClCompile>
+    <ClCompile Include="scene\WorldScanScene.cpp">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClCompile>
     <ClCompile Include="gameobject\guard.cpp">
       <Filter>ソース ファイル\gameobject</Filter>
     </ClCompile>
@@ -476,6 +488,12 @@
       <Filter>ソース ファイル\shader</Filter>
     </FxCompile>
     <FxCompile Include="shader\vertexLightingVS.hlsl">
+      <Filter>ソース ファイル\shader</Filter>
+    </FxCompile>
+    <FxCompile Include="shader\worldScanPS.hlsl">
+      <Filter>ソース ファイル\shader</Filter>
+    </FxCompile>
+    <FxCompile Include="shader\worldScanVS.hlsl">
       <Filter>ソース ファイル\shader</Filter>
     </FxCompile>
   </ItemGroup>

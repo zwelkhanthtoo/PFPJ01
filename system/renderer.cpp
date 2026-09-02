@@ -21,6 +21,8 @@ ComPtr<ID3D11DeviceContext> Renderer::m_DeviceContext;
 ComPtr<IDXGISwapChain> Renderer::m_SwapChain;
 ComPtr<ID3D11RenderTargetView> Renderer::m_RenderTargetView;
 ComPtr<ID3D11DepthStencilView> Renderer::m_DepthStencilView;
+ComPtr<ID3D11ShaderResourceView> Renderer::m_DepthSRV;
+ComPtr<ID3D11SamplerState> Renderer::m_DepthSampler;
 
 ComPtr<ID3D11Buffer> Renderer::m_WorldBuffer;
 ComPtr<ID3D11Buffer> Renderer::m_ViewBuffer;
@@ -30,6 +32,7 @@ ComPtr<ID3D11Buffer> Renderer::m_LightBuffer;
 
 ComPtr<ID3D11DepthStencilState> Renderer::m_DepthStateEnable;
 ComPtr<ID3D11DepthStencilState> Renderer::m_DepthStateDisable;
+ComPtr<ID3D11DepthStencilState> Renderer::m_DepthStateReadOnly;
 
 ComPtr<ID3D11BlendState> Renderer::m_BlendState[MAX_BLENDSTATE];
 ComPtr<ID3D11BlendState> Renderer::m_BlendStateATC;
@@ -46,7 +49,7 @@ float Renderer::m_clearColor[4] = { 0.04f, 0.05f, 0.10f, 1.0f };
  *
  * Direct3D ?f?o?C?X??X???b?v?`?F?[??????A?????_?[?^?[?Q?b?g?r???[?A?f?v?X?X?e???V???r???[?A
  * ?r???[?|?[?g?A???X?^???C?U?A?u?????h?X?e?[?g?A?[?x?X?e???V???X?e?[?g?A?T???v???[?X?e?[?g?A
- * ???o?b?t?@??????A???????C?g????ÑÖ}?e???A????????????{??????B
+ * ???o?b?t?@??????A???????C?g????ùù}?e???A????????????{??????B
  */
 void Renderer::Init()
 {
@@ -89,21 +92,30 @@ void Renderer::Init()
     textureDesc.MipLevels = 1;
     textureDesc.ArraySize = 1;
 //  textureDesc.Format = DXGI_FORMAT_D16_UNORM;
-    textureDesc.Format = DXGI_FORMAT_D32_FLOAT;
+    textureDesc.Format = DXGI_FORMAT_R32_TYPELESS;
     textureDesc.SampleDesc = swapChainDesc.SampleDesc;
     textureDesc.Usage = D3D11_USAGE_DEFAULT;
-    textureDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL;
+    textureDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL | D3D11_BIND_SHADER_RESOURCE;
     hr = m_Device->CreateTexture2D(&textureDesc, nullptr, depthStencil.GetAddressOf());
     if (FAILED(hr)) {
         throw std::runtime_error("Failed to create depthStencil.");
     }
 
     D3D11_DEPTH_STENCIL_VIEW_DESC depthStencilViewDesc{};
-    depthStencilViewDesc.Format = textureDesc.Format;
+    depthStencilViewDesc.Format = DXGI_FORMAT_D32_FLOAT;
     depthStencilViewDesc.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
     hr = m_Device->CreateDepthStencilView(depthStencil.Get(), &depthStencilViewDesc, m_DepthStencilView.GetAddressOf());
     if (FAILED(hr)) {
         throw std::runtime_error("Failed to create depthStencilView.");
+    }
+
+    D3D11_SHADER_RESOURCE_VIEW_DESC depthSrvDesc{};
+    depthSrvDesc.Format = DXGI_FORMAT_R32_FLOAT;
+    depthSrvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+    depthSrvDesc.Texture2D.MipLevels = 1;
+    hr = m_Device->CreateShaderResourceView(depthStencil.Get(), &depthSrvDesc, m_DepthSRV.GetAddressOf());
+    if (FAILED(hr)) {
+        throw std::runtime_error("Failed to create depth SRV.");
     }
 
     m_DeviceContext->OMSetRenderTargets(1, m_RenderTargetView.GetAddressOf(), m_DepthStencilView.Get());
@@ -163,8 +175,10 @@ void Renderer::Init()
 
     m_Device->CreateDepthStencilState(&depthStencilDesc, m_DepthStateEnable.GetAddressOf());
 
-    depthStencilDesc.DepthEnable = FALSE;
     depthStencilDesc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ZERO;
+    m_Device->CreateDepthStencilState(&depthStencilDesc, m_DepthStateReadOnly.GetAddressOf());
+
+    depthStencilDesc.DepthEnable = FALSE;
     m_Device->CreateDepthStencilState(&depthStencilDesc, m_DepthStateDisable.GetAddressOf());
 
     m_DeviceContext->OMSetDepthStencilState(m_DepthStateEnable.Get(), 0);
@@ -185,6 +199,14 @@ void Renderer::Init()
     m_Device->CreateSamplerState(&samplerDesc, samplerState.GetAddressOf());
     m_DeviceContext->PSSetSamplers(0, 1, samplerState.GetAddressOf());
 
+    D3D11_SAMPLER_DESC depthSamplerDesc{};
+    depthSamplerDesc.Filter = D3D11_FILTER_MIN_MAG_MIP_POINT;
+    depthSamplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_CLAMP;
+    depthSamplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
+    depthSamplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+    depthSamplerDesc.MaxLOD = D3D11_FLOAT32_MAX;
+    m_Device->CreateSamplerState(&depthSamplerDesc, m_DepthSampler.GetAddressOf());
+
     // --- ???o?b?t?@???? ---
     D3D11_BUFFER_DESC bufferDesc{};
     bufferDesc.ByteWidth = sizeof(Matrix4x4);
@@ -196,12 +218,15 @@ void Renderer::Init()
 
     m_Device->CreateBuffer(&bufferDesc, nullptr, m_WorldBuffer.GetAddressOf());
     m_DeviceContext->VSSetConstantBuffers(0, 1, m_WorldBuffer.GetAddressOf());
+    m_DeviceContext->PSSetConstantBuffers(0, 1, m_WorldBuffer.GetAddressOf());
 
     m_Device->CreateBuffer(&bufferDesc, nullptr, m_ViewBuffer.GetAddressOf());
     m_DeviceContext->VSSetConstantBuffers(1, 1, m_ViewBuffer.GetAddressOf());
+    m_DeviceContext->PSSetConstantBuffers(1, 1, m_ViewBuffer.GetAddressOf());
 
     m_Device->CreateBuffer(&bufferDesc, nullptr, m_ProjectionBuffer.GetAddressOf());
     m_DeviceContext->VSSetConstantBuffers(2, 1, m_ProjectionBuffer.GetAddressOf());
+    m_DeviceContext->PSSetConstantBuffers(2, 1, m_ProjectionBuffer.GetAddressOf());
 
     bufferDesc.ByteWidth = sizeof(MATERIAL);
     m_Device->CreateBuffer(&bufferDesc, nullptr, m_MaterialBuffer.GetAddressOf());
@@ -247,6 +272,10 @@ void Renderer::Dispose()
     m_BlendStateATC.Reset();
     m_DepthStateEnable.Reset();
     m_DepthStateDisable.Reset();
+    m_DepthStateReadOnly.Reset();
+    m_DepthSampler.Reset();
+    m_DepthSRV.Reset();
+    m_DepthStencilView.Reset();
     m_WorldBuffer.Reset();
     m_ViewBuffer.Reset();
     m_ProjectionBuffer.Reset();
@@ -265,7 +294,7 @@ void Renderer::Dispose()
  * - ?????w??F?i??F?j??N???A
  * - ?[?x?o?b?t?@????????
  *
- * ???t???[???K????Ñëo????A?O??t???[????c????????????B
+ * ???t???[???K????ùùo????A?O??t???[????c????????????B
  */
 void Renderer::SetClearColor(float r, float g, float b, float a)
 {
@@ -277,6 +306,7 @@ void Renderer::SetClearColor(float r, float g, float b, float a)
 
 void Renderer::Begin()
 {
+    BindMainTargets(true);
     m_DeviceContext->ClearRenderTargetView(m_RenderTargetView.Get(), m_clearColor);
     m_DeviceContext->ClearDepthStencilView(m_DepthStencilView.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
 }
@@ -294,7 +324,7 @@ void Renderer::End()
 
 /**
  * @brief ?[?x?e?X?g?iZ?o?b?t?@?j??L??/??????????????B
- * @param Enable true???L???Afalse??·p??
+ * @param Enable true???L???Afalse??ùp??
  * @details
  * ?[?x?e?X?g??A????????????????O?????????`???????@?\????B
  */
@@ -304,9 +334,35 @@ void Renderer::SetDepthEnable(bool Enable)
         Enable ? m_DepthStateEnable.Get() : m_DepthStateDisable.Get(), 0);
 }
 
+void Renderer::SetDepthWriteEnable(bool Enable)
+{
+    m_DeviceContext->OMSetDepthStencilState(
+        Enable ? m_DepthStateEnable.Get() : m_DepthStateReadOnly.Get(), 0);
+}
+
+void Renderer::BindMainTargets(bool depth)
+{
+    m_DeviceContext->OMSetRenderTargets(
+        1,
+        m_RenderTargetView.GetAddressOf(),
+        depth ? m_DepthStencilView.Get() : nullptr);
+}
+
+void Renderer::BindDepthSRV(UINT slot)
+{
+    m_DeviceContext->PSSetShaderResources(slot, 1, m_DepthSRV.GetAddressOf());
+    m_DeviceContext->PSSetSamplers(slot, 1, m_DepthSampler.GetAddressOf());
+}
+
+void Renderer::UnbindSRV(UINT slot)
+{
+    ID3D11ShaderResourceView* nullSrv = nullptr;
+    m_DeviceContext->PSSetShaderResources(slot, 1, &nullSrv);
+}
+
 /**
  * @brief Alpha To Coverage?i???????\???p?j??ON/OFF??????????B
- * @param Enable true???ATC?L???Afalse??·p??
+ * @param Enable true???ATC?L???Afalse??ùp??
  * @details
  * ?}???`?T???v?????O?{?A???t?@?u?????h????x????????s???@?\????B
  */
@@ -396,7 +452,7 @@ void Renderer::SetLight(LIGHT Light)
 }
 
 /**
- * @brief ???C?g?i?????j?????èÔ?????
+ * @brief ???C?g?i?????j?????ùù?????
  * @param Light ???C?g???
  */
 LIGHT Renderer::GetLight()

@@ -16,10 +16,11 @@
 namespace {
 	const char* kMenu[] = {
 		"Start",
+		"World Scan",
 		"Credits",
 		"Exit",
 	};
-	constexpr int kMenuCount = 3;
+	constexpr int kMenuCount = 4;
 
 	void ConfirmMenu(int select)
 	{
@@ -27,9 +28,12 @@ namespace {
 			SceneManager::Request("DojoScene");
 		}
 		else if (select == 1) {
-			SceneManager::Request("CreditScene");
+			SceneManager::Request("WorldScanScene");
 		}
 		else if (select == 2) {
+			SceneManager::Request("CreditScene");
+		}
+		else if (select == 3) {
 			PostQuitMessage(0);
 		}
 	}
@@ -81,7 +85,7 @@ void TitleScene::draw(uint64_t deltatime)
 	DrawNightHallTitle();
 
 	const float panelW = 720.0f;
-	const float panelH = 360.0f;
+	const float panelH = 420.0f;
 	float panelX = (static_cast<float>(Application::GetWidth()) - panelW) * 0.5f;
 	float panelY = static_cast<float>(Application::GetHeight()) * 0.48f;
 

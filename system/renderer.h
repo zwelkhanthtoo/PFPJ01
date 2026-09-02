@@ -142,6 +142,8 @@ private:
     static ComPtr<IDXGISwapChain> m_SwapChain;
     static ComPtr<ID3D11RenderTargetView> m_RenderTargetView;
     static ComPtr<ID3D11DepthStencilView> m_DepthStencilView;
+    static ComPtr<ID3D11ShaderResourceView> m_DepthSRV;
+    static ComPtr<ID3D11SamplerState> m_DepthSampler;
 
     static ComPtr<ID3D11Buffer> m_WorldBuffer;
     static ComPtr<ID3D11Buffer> m_ViewBuffer;
@@ -151,6 +153,7 @@ private:
 
     static ComPtr<ID3D11DepthStencilState> m_DepthStateEnable;
     static ComPtr<ID3D11DepthStencilState> m_DepthStateDisable;
+    static ComPtr<ID3D11DepthStencilState> m_DepthStateReadOnly;
 
     static ComPtr<ID3D11BlendState> m_BlendState[MAX_BLENDSTATE];
     static ComPtr<ID3D11BlendState> m_BlendStateATC;
@@ -165,7 +168,13 @@ public:
     static void SetClearColor(float r, float g, float b, float a = 1.0f);
 
     static void SetDepthEnable(bool Enable);
+    static void SetDepthWriteEnable(bool Enable);
     static void SetDepthAllwaysWrite();
+    static void BindMainTargets(bool depth);
+    static ID3D11ShaderResourceView* GetDepthSRV() { return m_DepthSRV.Get(); }
+    static ID3D11SamplerState* GetDepthSampler() { return m_DepthSampler.Get(); }
+    static void BindDepthSRV(UINT slot);
+    static void UnbindSRV(UINT slot);
     static void SetATCEnable(bool Enable);
     static void SetWorldViewProjection2D();
     static void SetWorldMatrix(Matrix4x4* WorldMatrix);
