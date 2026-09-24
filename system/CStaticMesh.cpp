@@ -97,4 +97,10 @@ void CStaticMesh::Load(std::string filename, std::string texturedirectory)
 
 		m_materials.emplace_back(material);
 	}
+
+	for (size_t i = 0; i < m_materials.size(); ++i) {
+		if (i >= m_diffusetextures.size() || !m_diffusetextures[i]) {
+			m_materials[i].TextureEnable = FALSE;
+		}
+	}
 }

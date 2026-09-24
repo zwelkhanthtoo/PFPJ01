@@ -17,10 +17,13 @@ namespace {
 	const char* kMenu[] = {
 		"Start",
 		"World Scan",
+		"Backrooms",
+		"Bloom",
+		"Options",
 		"Credits",
 		"Exit",
 	};
-	constexpr int kMenuCount = 4;
+	constexpr int kMenuCount = 7;
 
 	void ConfirmMenu(int select)
 	{
@@ -31,9 +34,18 @@ namespace {
 			SceneManager::Request("WorldScanScene");
 		}
 		else if (select == 2) {
-			SceneManager::Request("CreditScene");
+			SceneManager::Request("BackroomsScene");
 		}
 		else if (select == 3) {
+			SceneManager::Request("SceneBloom");
+		}
+		else if (select == 4) {
+			SceneManager::Request("OptionsScene");
+		}
+		else if (select == 5) {
+			SceneManager::Request("CreditScene");
+		}
+		else if (select == 6) {
 			PostQuitMessage(0);
 		}
 	}
@@ -84,13 +96,8 @@ void TitleScene::draw(uint64_t deltatime)
 	DrawNightHall();
 	DrawNightHallTitle();
 
-	const float panelW = 720.0f;
-	const float panelH = 420.0f;
-	float panelX = (static_cast<float>(Application::GetWidth()) - panelW) * 0.5f;
-	float panelY = static_cast<float>(Application::GetHeight()) * 0.48f;
-
-	ImGui::SetNextWindowPos(ImVec2(panelX, panelY), ImGuiCond_Always);
-	ImGui::SetNextWindowSize(ImVec2(panelW, panelH), ImGuiCond_Always);
+	const MenuPanel panel = MenuFitPanel(640.0f, 560.0f, 0.52f);
+	MenuSetPanel(panel);
 	ImGui::Begin("##TitleMenu", nullptr,
 		ImGuiWindowFlags_NoDecoration |
 		ImGuiWindowFlags_NoBackground |
@@ -109,12 +116,12 @@ void TitleScene::draw(uint64_t deltatime)
 		ImGui::PushFont(menuFont);
 	}
 	MenuDrawCentered("Infiltrate the castle. Do not be seen.", ImVec4(0.75f, 0.72f, 0.62f, 1.0f));
-	ImGui::Dummy(ImVec2(0.0f, 16.0f));
+	ImGui::Dummy(ImVec2(0.0f, 8.0f));
 
 	float pulse = 0.72f + 0.28f * (sinf(m_timeSec * 4.0f) * 0.5f + 0.5f);
 	MenuPushButtonStyle();
 	for (int i = 0; i < kMenuCount; ++i) {
-		if (MenuDrawButton(kMenu[i], i, &m_select, pulse)) {
+		if (MenuDrawButton(kMenu[i], i, &m_select, pulse, 220.0f, 34.0f)) {
 			ConfirmMenu(i);
 		}
 	}

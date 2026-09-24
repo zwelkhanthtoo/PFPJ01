@@ -88,13 +88,8 @@ void ResultScene::draw(uint64_t deltatime)
 	m_camera.Draw();
 	DrawNightHall();
 
-	const float panelW = 640.0f;
-	const float panelH = 400.0f;
-	float panelX = (static_cast<float>(Application::GetWidth()) - panelW) * 0.5f;
-	float panelY = static_cast<float>(Application::GetHeight()) * 0.40f;
-
-	ImGui::SetNextWindowPos(ImVec2(panelX, panelY), ImGuiCond_Always);
-	ImGui::SetNextWindowSize(ImVec2(panelW, panelH), ImGuiCond_Always);
+	const MenuPanel panel = MenuFitPanel(600.0f, 380.0f, 0.5f);
+	MenuSetPanel(panel);
 	ImGui::Begin("##ResultMenu", nullptr,
 		ImGuiWindowFlags_NoDecoration |
 		ImGuiWindowFlags_NoBackground |

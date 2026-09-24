@@ -1,8 +1,10 @@
 #pragma once
 #include <memory>
+#include "PauseMenu.h"
 #include "../system/SceneClassFactory.h"
 #include "../system/IScene.h"
 #include "../system/camera.h"
+#include "../system/WorldScanDrawer.h"
 #include "../gameobject/ninja.h"
 #include "../gameobject/guard.h"
 
@@ -35,18 +37,24 @@ private:
 	bool m_debug = false;
 	bool m_noisy = false;
 	bool m_hidden = false;
-	bool m_paused = false;
 	bool m_tileFired = false;
-	int m_pauseSelect = 0;
+	PauseMenu m_pause;
 	StepRing m_rings[5]{};
+	WorldScanParams m_scan{};
+	Vector3 m_scanOrigin{};
+	float m_scanCool = 0.0f;
+	float m_scanAge = -1.0f;
+	bool m_scanLive = false;
 
 	void CheckFinish();
 	void ResolveSolid();
 	void UpdateNoise(float dt);
+	void UpdateScan(float dt);
+	void TryCastScan();
 	void SpawnStep(float x, float z);
 	void DrawSet();
+	void DrawScan();
 	void DrawHud();
-	void DrawPause();
 	bool OverlapPlayer(float x, float y, float z, float w, float h, float d) const;
 
 };

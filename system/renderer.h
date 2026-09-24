@@ -166,6 +166,8 @@ public:
     static void Begin();
     static void End();
     static void SetClearColor(float r, float g, float b, float a = 1.0f);
+    static void SetVSync(bool enable);
+    static bool GetVSync();
 
     static void SetDepthEnable(bool Enable);
     static void SetDepthWriteEnable(bool Enable);
@@ -184,6 +186,8 @@ public:
     static void SetLight(LIGHT Light);
     static ID3D11Device* GetDevice(void) { return m_Device.Get(); }
     static ID3D11DeviceContext* GetDeviceContext(void) { return m_DeviceContext.Get(); }
+    static ID3D11RenderTargetView* GetRenderTargetView() { return m_RenderTargetView.Get(); }
+    static ID3D11DepthStencilView* GetDepthStencilView() { return m_DepthStencilView.Get(); }
     static void SetBlendState(int nBlendState);
     static IDXGISwapChain* GetSwapChain() { return m_SwapChain.Get(); }
     static void ClearDepthBuffer() {

@@ -39,13 +39,8 @@ void CreditScene::draw(uint64_t deltatime)
 	m_camera.Draw();
 	DrawNightHall();
 
-	const float panelW = 640.0f;
-	const float panelH = 380.0f;
-	float panelX = (static_cast<float>(Application::GetWidth()) - panelW) * 0.5f;
-	float panelY = static_cast<float>(Application::GetHeight()) * 0.42f;
-
-	ImGui::SetNextWindowPos(ImVec2(panelX, panelY), ImGuiCond_Always);
-	ImGui::SetNextWindowSize(ImVec2(panelW, panelH), ImGuiCond_Always);
+	const MenuPanel panel = MenuFitPanel(600.0f, 360.0f, 0.5f);
+	MenuSetPanel(panel);
 	ImGui::Begin("##CreditsMenu", nullptr,
 		ImGuiWindowFlags_NoDecoration |
 		ImGuiWindowFlags_NoBackground |

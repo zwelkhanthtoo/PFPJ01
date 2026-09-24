@@ -2,6 +2,7 @@
 #include	<iostream>
 #include	<unordered_map>
 #include	<cassert>
+#include	<filesystem>
 #include	"CTexture.h"
 #include	"AssimpPerse.h"
 #include	"CTreeNode.h"
@@ -12,23 +13,23 @@
 
 namespace GM31 {namespace GE {namespace {}
 namespace myAssimp{
-	std::vector<std::vector<VERTEX>> g_vertices{};				// 頂点データ（メッシュ単位）
+	std::vector<std::vector<VERTEX>> g_vertices{};				// ???_?f?[?^?i???b?V???P??j
 
-	std::vector<std::vector<unsigned int>> g_indices{};			// インデックスデータ（メッシュ単位）
+	std::vector<std::vector<unsigned int>> g_indices{};			// ?C???f?b?N?X?f?[?^?i???b?V???P??j
 
-	std::vector<SUBSET> g_subsets{};							// サブセット情報
+	std::vector<SUBSET> g_subsets{};							// ?T?u?Z?b?g???
 
-	std::vector<MATERIAL> g_materials{};						// マテリアル
+	std::vector<MATERIAL> g_materials{};						// ?}?e???A??
 
-	std::vector<std::unique_ptr<CTexture>> g_diffuseTextures;	// ディフューズテクスチャ群
+	std::vector<std::unique_ptr<CTexture>> g_diffuseTextures;	// ?f?B?t???[?Y?e?N?X?`???Q
 
-	std::unordered_map<std::string, BONE> g_BoneDictionary;		// ボーン辞書（キー：ボーン名）
+	std::unordered_map<std::string, BONE> g_BoneDictionary;		// ?{?[???????i?L?[?F?{?[?????j
 	
-	std::vector<std::vector<BONE>>	g_BonesPerMeshes;			// メッシュ単位でボーン情報を集めたもの
+	std::vector<std::vector<BONE>>	g_BonesPerMeshes;			// ???b?V???P???{?[???????W???????
 
-	CTreeNode<std::string>	g_AssimpNodeNameTree;				// assimpノード名ツリー
+	CTreeNode<std::string>	g_AssimpNodeNameTree;				// assimp?m?[?h???c???[
 
-	// ノード名ツリーを生成する
+	// ?m?[?h???c???[???????
 	void CreateNodeTree(aiNode* node, CTreeNode<std::string>* ptree) {
 
 		ptree->m_nodedata = std::string(node->mName.C_Str());
@@ -48,18 +49,18 @@ namespace myAssimp{
 		return std::move(g_AssimpNodeNameTree);
 	}
 
-	// ボーン辞書を返す	
+	// ?{?[??????????	
 	std::unordered_map<std::string, BONE> GetBoneDictionary()
 	{
 		return g_BoneDictionary;
 	}
 
-	// 空のボーン辞書（キーはボーン名）を作成する（ノードを再帰で辿り空の辞書を作成する）
+	// ???{?[???????i?L?[??{?[?????j????????i?m?[?h????A??H???????????????j
 	void CreateEmptyBoneDictionary(aiNode* node)
 	{
 		BONE bone{};
 
-		// ボーン名で参照できるように空のボーン情報をセットする
+		// ?{?[??????Q???????????{?[???????Z?b?g????
 		g_BoneDictionary[node->mName.C_Str()] = bone;
 
 		std::cout << node->mName.C_Str() << std::endl;
@@ -70,27 +71,27 @@ namespace myAssimp{
 		}
 	}
 
-	// サブセットに紐づいているボーン情報を取得する
+	// ?T?u?Z?b?g??R????????{?[???????擾????
 	std::vector<BONE> GetBonesPerMesh(const aiMesh* mesh)
 	{
-		std::vector<BONE> bones;		// このサブセットメッシュで使用されているボーンコンテナ
+		std::vector<BONE> bones;		// ????T?u?Z?b?g???b?V????g?p????????{?[???R???e?i
 
-		// ボーン数分ループ
+		// ?{?[?????????[?v
 		for (unsigned int bidx = 0; bidx < mesh->mNumBones; bidx++) {
 
 			BONE bone{};
 
-			// ボーン名取得
+			// ?{?[?????擾
 			bone.bonename = std::string(mesh->mBones[bidx]->mName.C_Str());
 
-			// メッシュノード名
+			// ???b?V???m?[?h??
 // ts 20260531			bone.meshname = std::string(mesh->mBones[bidx]->mNode->mName.C_Str());
 
 
-			// アーマチュアノード名
+			// ?A?[?}?`???A?m?[?h??
 //	ts 20260531		bone.armaturename = std::string(mesh->mBones[bidx]->mArmature->mName.C_Str());
 
-			// デバッグ用
+			// ?f?o?b?O?p
 			std::cout
 				<< "(" << bidx << ")"
 				<< bone.bonename
@@ -98,36 +99,36 @@ namespace myAssimp{
 				<< "(" << bone.armaturename << ")"
 				<< std::endl;
 
-			// ボーンオフセット行列取得
+			// ?{?[???I?t?Z?b?g?s??擾
 			bone.OffsetMatrix = mesh->mBones[bidx]->mOffsetMatrix;
 
-			// ウェイト情報抽出
+			// ?E?F?C?g???o
 			bone.weights.clear();
 			for (unsigned int widx = 0; widx < mesh->mBones[bidx]->mNumWeights; widx++) {
 
 				WEIGHT w;
-				w.meshname = bone.meshname;										// メッシュ名
-				w.bonename = bone.bonename;										// ボーン名
+				w.meshname = bone.meshname;										// ???b?V????
+				w.bonename = bone.bonename;										// ?{?[????
 
-				w.weight = mesh->mBones[bidx]->mWeights[widx].mWeight;			// 重み
-				w.vertexindex = mesh->mBones[bidx]->mWeights[widx].mVertexId;	// 頂点インデックス
+				w.weight = mesh->mBones[bidx]->mWeights[widx].mWeight;			// ?d??
+				w.vertexindex = mesh->mBones[bidx]->mWeights[widx].mVertexId;	// ???_?C???f?b?N?X
 				bone.weights.emplace_back(w);
 			}
 
-			// コンテナに登録
+			// ?R???e?i??o?^
 			bones.emplace_back(bone);
 
-			// ボーン辞書にも反映させる
+			// ?{?[????????????f??????
 			g_BoneDictionary[mesh->mBones[bidx]->mName.C_Str()].OffsetMatrix = mesh->mBones[bidx]->mOffsetMatrix;
 		}
 
 		return bones;
 	}
 
-	// ボーン名、ボーンインデックス、ボーンウェイトを頂点にセットする（20231225追加）
+	// ?{?[?????A?{?[???C???f?b?N?X?A?{?[???E?F?C?g??_??Z?b?g????i20231225????j
 	void SetBoneDataToVertices() {
 
-		// ボーンインデックスを初期化
+		// ?{?[???C???f?b?N?X????????
 		for (auto& vtbl : g_vertices) {
 			for (auto& v : vtbl) {
 				v.bonecnt = 0;
@@ -139,39 +140,39 @@ namespace myAssimp{
 			}
 		}
 
-		// メッシュ毎のボーンコンテナ
+		// ???b?V??????{?[???R???e?i
 		int subsetid = 0;
 		for (auto& bones : g_BonesPerMeshes) {
 
-			// このスタティックメッシュ内の頂点データのスタート位置を取得
+			// ????X?^?e?B?b?N???b?V????????_?f?[?^??X?^?[?g??u???擾
 //			int vertexbase = g_subsets[subsetid].VertexBase;
 
-			// このサブセット内のボーンをひとつづつ取り出す
+			// ????T?u?Z?b?g????{?[????????????o??
 			for (auto& bone : bones)
 			{
 				for (auto& w : bone.weights) {
 					int& idx = g_vertices[subsetid][w.vertexindex].bonecnt;
 
-					g_vertices[subsetid][w.vertexindex].BoneName[idx] = w.bonename;	// ボーン名をセット
-					g_vertices[subsetid][w.vertexindex].BoneWeight[idx] = w.weight;	// weight値をセット
+					g_vertices[subsetid][w.vertexindex].BoneName[idx] = w.bonename;	// ?{?[???????Z?b?g
+					g_vertices[subsetid][w.vertexindex].BoneWeight[idx] = w.weight;	// weight?l???Z?b?g
 					g_vertices[subsetid][w.vertexindex].BoneIndex[idx] = g_BoneDictionary[w.bonename].idx;
 
-					//ボーンの配列番号をセット
+					//?{?[????z???????Z?b?g
 					idx++;
 					assert(idx <= 4);
 				}
 			}
-			subsetid++;				// 次のメッシュへ
+			subsetid++;				// ??????b?V????
 		}
 	}
 
-	// ボーン情報を取得する（ノードを再帰で辿りボーン情報を取得する）
+	// ?{?[???????擾????i?m?[?h????A??H??{?[???????擾????j
 	void GetBone(const aiScene* pScene)
 	{
-		// 空のボーン辞書を作成する（キー（ボーン名）だけの取り出し）
+		// ???{?[??????????????i?L?[?i?{?[?????j????????o???j
 		CreateEmptyBoneDictionary(pScene->mRootNode);
 
-		// ボーンの配列位置（インデックス値）を格納する
+		// ?{?[????z???u?i?C???f?b?N?X?l?j???i?[????
 		unsigned int num = 0;						
 		for (auto& data : g_BoneDictionary) 
 		{											
@@ -179,110 +180,110 @@ namespace myAssimp{
 			num++;									
 		}					
 
-		// メッシュ数分ループ
+		// ???b?V?????????[?v
 		for (unsigned int m = 0; m < pScene->mNumMeshes; m++)
 		{
 			aiMesh* mesh = pScene->mMeshes[m];
 
-			// サブセットに紐づいているボーン情報を取得する
+			// ?T?u?Z?b?g??R????????{?[???????擾????
 			std::vector<BONE> BonesPerMesh = GetBonesPerMesh(mesh);
 			g_BonesPerMeshes.emplace_back(BonesPerMesh);
 		}
 
-		// 頂点データにボーン情報をセットする
+		// ???_?f?[?^??{?[???????Z?b?g????
 		SetBoneDataToVertices();
 
-		// ボーンのノード名ツリーを生成する
+		// ?{?[????m?[?h???c???[???????
 		CreateNodeTree(pScene->mRootNode, &g_AssimpNodeNameTree);
 	}
 
-	// ディフューズＣＴｅｘｔｕｒｅコンテナを返す
+	// ?f?B?t???[?Y?b?s?????????????R???e?i????
 	std::vector<std::unique_ptr<CTexture>> GetDiffuseTextures()
 	{
 		return std::move(g_diffuseTextures);
 	}
 
-	// マテリアル情報をａｓｓｉｍｐを使用して取得する
+	// ?}?e???A?????????????????????g?p????擾????
 	void GetMaterialData(const aiScene* pScene,std::string texturedirectory)
 	{
-		// マテリアル数分テクスチャ格納エリアを用意する
+		// ?}?e???A???????e?N?X?`???i?[?G???A??p?????
 		g_diffuseTextures.resize(pScene->mNumMaterials);
 
-		// マテリアル数文ループ
+		// ?}?e???A?????????[?v
 		for (unsigned int m = 0; m < pScene->mNumMaterials; m++)
 		{
 			aiMaterial* material = pScene->mMaterials[m];
 
-			// マテリアル名取得
+			// ?}?e???A?????擾
 			std::string mtrlname = std::string(material->GetName().C_Str());
 			std::cout << mtrlname << std::endl;
 
-			// マテリアル情報
+			// ?}?e???A?????
 			aiColor4D ambient;
 			aiColor4D diffuse;
 			aiColor4D specular;
 			aiColor4D emission;
 			float shiness;
 
-			// アンビエント
+			// ?A???r?G???g
 			if (AI_SUCCESS == aiGetMaterialColor(material, AI_MATKEY_COLOR_AMBIENT, &ambient)) {
 			}
 			else {
 					ambient = aiColor4D(0.0f, 0.0f, 0.0f, 0.0f);
 			}
 
-			// ディフューズ
+			// ?f?B?t???[?Y
 			if (AI_SUCCESS == aiGetMaterialColor(material, AI_MATKEY_COLOR_DIFFUSE, &diffuse)) {
 			}
 			else {
 					diffuse = aiColor4D(1.0f, 1.0f, 1.0f, 1.0f);
 			}
 
-			// スペキュラ
+			// ?X?y?L????
 			if (AI_SUCCESS == aiGetMaterialColor(material, AI_MATKEY_COLOR_SPECULAR, &specular)) {
 			}
 			else {
 					specular = aiColor4D(0.0f, 0.0f, 0.0f, 0.0f);
 			}
 
-			// エミッション
+			// ?G?~?b?V????
 			if (AI_SUCCESS == aiGetMaterialColor(material, AI_MATKEY_COLOR_EMISSIVE, &emission)) {
 			}
 			else {
 					emission = aiColor4D(0.0f, 0.0f, 0.0f, 0.0f);
 			}
 
-			// シャイネス
+			// ?V???C?l?X
 			if (AI_SUCCESS == aiGetMaterialFloat(material, AI_MATKEY_SHININESS, &shiness)) {
 			}
 			else {
 					shiness = 0.0f;
 			}
 
-			// このマテリアルに紐づいているディフューズテクスチャ数分ループ
+			// ????}?e???A????R????????f?B?t???[?Y?e?N?X?`?????????[?v
 			std::vector<std::string> texpaths{};
 
 			for (unsigned int t = 0; t < material->GetTextureCount(aiTextureType_DIFFUSE); t++)
 			{
 				aiString path{};
 
-				// t番目のテクスチャパス取得
+				// t????e?N?X?`???p?X?擾
 				if (AI_SUCCESS == material->Get(AI_MATKEY_TEXTURE(aiTextureType_DIFFUSE, t), path))
 				{
-					// テクスチャパス取得
+					// ?e?N?X?`???p?X?擾
 					std::string texpath = std::string(path.C_Str());
 					std::cout << texpath << std::endl;
 
 					texpaths.push_back(texpath);
-					// 内蔵テクスチャかどうかを判断する
+					// ?????e?N?X?`???????????f????
 					if (auto tex = pScene->GetEmbeddedTexture(path.C_Str())) {
 
 						std::unique_ptr<CTexture> texture =std::make_unique<CTexture>();
 
-						// 内蔵テクスチャの場合
+						// ?????e?N?X?`?????
 						bool sts = texture->LoadFromFemory(
-							(unsigned char*)tex->pcData,			// 先頭アドレス
-							tex->mWidth);			// テクスチャサイズ（メモリにある場合幅がサイズ）	
+							(unsigned char*)tex->pcData,			// ???A?h???X
+							tex->mWidth);			// ?e?N?X?`???T?C?Y?i?????????????????T?C?Y?j	
 						if (sts) {
 							g_diffuseTextures[m] = std::move(texture);
 						}
@@ -290,13 +291,24 @@ namespace myAssimp{
 
 					}
 					else {
-						// 外部テクスチャファイルの場合
+						// ?O???e?N?X?`???t?@?C?????
 						std::unique_ptr<CTexture>	texture;
 						texture = std::make_unique<CTexture>();
 
-						std::string texname = texturedirectory + "/" + texpath;
-
-						bool sts=texture->Load(texname);
+						const std::string fname = std::filesystem::path(texpath).filename().string();
+						const std::string candidates[] = {
+							texturedirectory + "/" + texpath,
+							texturedirectory + "/" + fname,
+							texpath,
+							fname
+						};
+						bool sts = false;
+						for (const std::string& texname : candidates) {
+							if (texture->Load(texname)) {
+								sts = true;
+								break;
+							}
+						}
 						if (sts) {
 							g_diffuseTextures[m] = std::move(texture);
 						}
@@ -304,17 +316,17 @@ namespace myAssimp{
 						std::cout << "other Embedded" << std::endl;
 					}
 				}
-				// ディフューズテクスチャがなかった場合
+				// ?f?B?t???[?Y?e?N?X?`?????????????
 				else
 				{
-					// 外部テクスチャファイルの場合
+					// ?O???e?N?X?`???t?@?C?????
 					std::unique_ptr<CTexture>	texture;
 					texture = std::make_unique<CTexture>();
 					g_diffuseTextures[m] = std::move(texture);
 				}
 			}
 
-			// マテリアル情報を保存
+			// ?}?e???A????????
 			MATERIAL mtrl{};
 
 			mtrl.mtrlname = mtrlname;
@@ -336,20 +348,20 @@ namespace myAssimp{
 
 	void GetModelData(std::string filename,std::string texturedirectory)
 	{
-		// 日本語パス対策：filesystem::path → UTF-8 string（あなたの utility に合わせる）
+		// ???{??p?X???Ffilesystem::path ?? UTF-8 string?i??????? utility ???????j
 		const std::string srcUtf8 = utility::PathToUtf8String(filename);
 
-		// シーン情報構築
+		// ?V?[?????\?z
 		Assimp::Importer importer;
 
-		// シーン情報を構築
+		// ?V?[???????\?z
 		const aiScene* pScene = importer.ReadFile(
 			srcUtf8.c_str(),
-//			aiProcess_ConvertToLeftHanded |	// 左手座標系に変換する
-//			aiProcess_Triangulate);			// 三角形化する
+//			aiProcess_ConvertToLeftHanded |	// ??????W?n????????
+//			aiProcess_Triangulate);			// ?O?p?`??????
 			aiProcessPreset_TargetRealtime_MaxQuality |
 			aiProcess_ConvertToLeftHanded |
-			aiProcess_PopulateArmatureData);		// 20231225追加
+			aiProcess_PopulateArmatureData);		// 20231225???
 
 		if (pScene == nullptr)
 		{
@@ -357,7 +369,7 @@ namespace myAssimp{
 		}
 		assert(pScene != nullptr);
 
-		// 読み込み領域をクリア
+		// ??????????N???A
 		g_vertices.clear();				//20240908
 		g_indices.clear();				//20240908	
 		g_materials.clear();			//20240908
@@ -366,7 +378,7 @@ namespace myAssimp{
 		g_BoneDictionary.clear();		//20240908
 		g_BonesPerMeshes.clear();		//20240908
 
-		// マテリアル情報取得
+		// ?}?e???A?????擾
 		GetMaterialData(pScene,texturedirectory);
 
 		g_vertices.resize(pScene->mNumMeshes);
@@ -375,26 +387,26 @@ namespace myAssimp{
 		{
 			aiMesh* mesh = pScene->mMeshes[m];
 
-			// メッシュ名取得
+			// ???b?V?????擾
 			std::string meshname = std::string(mesh->mName.C_Str());
 
-			//　頂点数分ループ
+			//?@???_???????[?v
 			for (unsigned int vidx = 0; vidx < mesh->mNumVertices; vidx++)
 			{
-				// 頂点データ
+				// ???_?f?[?^
 				VERTEX	v{};
-				v.meshname = meshname;		// メッシュ名セット
+				v.meshname = meshname;		// ???b?V?????Z?b?g
 
-				// 座標		
+				// ???W		
 				v.pos = mesh->mVertices[vidx];
 
-				// この頂点が使用しているマテリアルのインデックス番号（メッシュ内の）
-				// を使用してマテリアル名をセット
+				// ??????_???g?p???????}?e???A????C???f?b?N?X????i???b?V??????j
+				// ???g?p????}?e???A???????Z?b?g
 				v.materialindex = mesh->mMaterialIndex;
 
 				v.mtrlname = g_materials[mesh->mMaterialIndex].mtrlname;
 
-				// 法線あり？
+				// ?@??????H
 				if (mesh->HasNormals()) {
 					v.normal = mesh->mNormals[vidx];
 				}
@@ -403,7 +415,7 @@ namespace myAssimp{
 					v.normal = aiVector3D(0.0f, 0.0f, 0.0f);
 				}
 
-				// 頂点カラー？（０番目）
+				// ???_?J???[?H?i?O???j
 				if (mesh->HasVertexColors(0)) {
 					v.color = mesh->mColors[0][vidx];
 				}
@@ -412,7 +424,7 @@ namespace myAssimp{
 					v.color = aiColor4D(1.0f, 1.0f, 1.0f, 1.0f);
 				}
 
-				// テクスチャあり？（０番目）
+				// ?e?N?X?`??????H?i?O???j
 				if (mesh->HasTextureCoords(0)) {
 					v.texcoord = mesh->mTextureCoords[0][vidx];
 				}
@@ -421,30 +433,30 @@ namespace myAssimp{
 					v.texcoord = aiVector3D(0.0f, 0.0f, 0.0f);
 				}
 
-				// 頂点データを追加
+				// ???_?f?[?^????
 				g_vertices[m].push_back(v);
 			}
 		}
 
-		// メッシュ数文ループ
-		// インデックスデータ作成
+		// ???b?V?????????[?v
+		// ?C???f?b?N?X?f?[?^??
 		g_indices.resize(pScene->mNumMeshes);
 		for (unsigned int m = 0; m < pScene->mNumMeshes; m++)
 		{
 			aiMesh* mesh = pScene->mMeshes[m];
 
-			// メッシュ名取得
+			// ???b?V?????擾
 			std::string meshname = std::string(mesh->mName.C_Str());
 
-			// インデックス数分ループ
+			// ?C???f?b?N?X???????[?v
 			for (unsigned int fidx = 0; fidx < mesh->mNumFaces; fidx++)
 			{
 				aiFace face = mesh->mFaces[fidx];
 
-//				assert(face.mNumIndices == 3);	// 三角形のみ対応   car000.x　対応
- 				assert(face.mNumIndices <= 3);	// 三角形以下であればOK（縮退ポリゴン）
+//				assert(face.mNumIndices == 3);	// ?O?p?`?????   car000.x?@???
+ 				assert(face.mNumIndices <= 3);	// ?O?p?`?????????OK?i?k??|???S???j
 
-				// インデックスデータを追加
+				// ?C???f?b?N?X?f?[?^????
 				for (unsigned int i = 0; i < face.mNumIndices; i++)
 				{
 					g_indices[m].push_back(face.mIndices[i]);
@@ -452,7 +464,7 @@ namespace myAssimp{
 			}
 		}
 
-		// サブセット情報を生成
+		// ?T?u?Z?b?g?????
 		g_subsets.resize(pScene->mNumMeshes);
 		for (unsigned int m = 0; m < g_subsets.size(); m++)
 		{
@@ -465,23 +477,23 @@ namespace myAssimp{
 			g_subsets[m].materialindex = g_vertices[m][0].materialindex;
 		}
 
-		// サブセット情報を相対的なものにする	
+		// ?T?u?Z?b?g????ΓI?????????	
 		for (int m = 0; m < g_subsets.size(); m++)
 		{
-			// 頂点バッファのベースを計算
+			// ???_?o?b?t?@??x?[?X???v?Z
 			g_subsets[m].VertexBase = 0;
 			for (int i = m - 1; i >= 0; i--) {
 				g_subsets[m].VertexBase += g_subsets[i].VertexNum;
 			}
 
-			// インデックスバッファのベースを計算
+			// ?C???f?b?N?X?o?b?t?@??x?[?X???v?Z
 			g_subsets[m].IndexBase = 0;
 			for (int i = m - 1; i >= 0; i--) {
 				g_subsets[m].IndexBase += g_subsets[i].IndexNum;
 			}
 		}
 
-		// ボーン情報取得	
+		// ?{?[?????擾	
 		GetBone(pScene);
 	}
 
@@ -490,20 +502,20 @@ namespace myAssimp{
 		return g_subsets;
 	}
 
-		// サブセット情報{
+		// ?T?u?Z?b?g???{
 	std::vector<std::vector<VERTEX>> GetVertices() 
 	{
-		return g_vertices;		// 頂点データ（メッシュ単位）
+		return g_vertices;		// ???_?f?[?^?i???b?V???P??j
 	}
 
 	std::vector<std::vector<unsigned int>> GetIndices() 
 	{
-		return g_indices;		// インデックスデータ（メッシュ単位）
+		return g_indices;		// ?C???f?b?N?X?f?[?^?i???b?V???P??j
 	}
 
 	std::vector<MATERIAL> GetMaterials()
 	{
-		return g_materials;		// マテリアル
+		return g_materials;		// ?}?e???A??
 	}
 }
 }

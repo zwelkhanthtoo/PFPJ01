@@ -10,7 +10,7 @@ public:
 	gameobject() = delete;
 	// š ‚±‚±‚ÅŠî’êƒNƒ‰ƒX‚Ìƒƒ“ƒo‚ğ‰Šú‰»‚·‚é
 	explicit gameobject(IScene* currentscene)
-		: m_ownerscene(currentscene){}
+		: m_ownerscene(currentscene){} 
 
 	virtual ~gameobject() = default;
 	virtual void update(uint64_t delta) = 0;

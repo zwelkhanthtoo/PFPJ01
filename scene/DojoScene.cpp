@@ -1,12 +1,14 @@
 #include	"DojoScene.h"
 #include	"NightHall.h"
 #include	"NightLight.h"
-#include	"MenuUi.h"
+#include	"PauseMenu.h"
 #include	"../system/imgui/imgui.h"
 #include	"../system/Inputmanager.h"
 #include	"../system/scenemanager.h"
 #include	"../system/renderer.h"
 #include	"../system/BoxDrawer.h"
+#include	"../system/WorldScanDrawer.h"
+#include	"../system/GameSettings.h"
 #include	"../system/collision.h"
 #include	"../system/RunResult.h"
 #include	"../Application.h"
@@ -54,11 +56,13 @@ namespace {
 	constexpr float kCoverD = 0.35f;
 
 	constexpr float kRingLife = 0.35f;
+	constexpr float kScanDuration = 2.2f;
 }
 
 void DojoScene::init() 
 {
 	BoxDrawerInit();
+	WorldScanDrawerInit();
 	m_timeSec = 0.0f;
 	m_camX = -12.0f;
 	m_camKick = 0.0f;
@@ -68,9 +72,15 @@ void DojoScene::init()
 	m_debug = false;
 	m_noisy = false;
 	m_hidden = false;
-	m_paused = false;
+	m_pause = {};
 	m_tileFired = false;
-	m_pauseSelect = 0;
+	m_scanCool = 0.0f;
+	m_scanAge = -1.0f;
+	m_scanLive = false;
+	m_scan.color = Color(0.22f, 0.95f, 1.0f, 1.0f);
+	m_scan.thickness = 1.6f;
+	m_scan.power = 2.2f;
+	m_scan.interiorStrength = 0.07f;
 	for (int i = 0; i < 5; ++i) {
 		m_rings[i].live = false;
 	}
@@ -258,30 +268,71 @@ void DojoScene::UpdateNoise(float dt)
 	}
 }
 
-void DojoScene::update(uint64_t deltatime) 
+void DojoScene::TryCastScan()
 {
-	auto& input = CInputManager::GetInstance();
-	if (input.IsKeyTriggered(DIK_ESCAPE)) {
-		m_paused = !m_paused;
-		m_pauseSelect = 0;
+	if (m_scanLive || m_scanCool > 0.0f || !m_ninja) {
 		return;
 	}
 
-	if (m_paused) {
-		if (input.IsKeyTriggered(DIK_W) || input.IsKeyTriggered(DIK_UP)) {
-			m_pauseSelect = (m_pauseSelect + 1) % 2;
+	auto& input = CInputManager::GetInstance();
+	if (!input.IsKeyTriggered(DIK_SPACE)) {
+		return;
+	}
+
+	Vector3 p = m_ninja->getPos();
+	m_scanLive = true;
+	m_scanAge = 0.0f;
+	m_scanOrigin = Vector3(p.x, 0.05f, p.z);
+	m_scanCool = GameSettings::Get().scanCooldown;
+	m_noisy = true;
+	m_camKick = 1.0f;
+	if (m_guard) {
+		m_guard->Hear(p.x);
+	}
+}
+
+void DojoScene::UpdateScan(float dt)
+{
+	if (m_scanCool > 0.0f) {
+		m_scanCool -= dt;
+		if (m_scanCool < 0.0f) {
+			m_scanCool = 0.0f;
 		}
-		if (input.IsKeyTriggered(DIK_S) || input.IsKeyTriggered(DIK_DOWN)) {
-			m_pauseSelect = (m_pauseSelect + 1) % 2;
-		}
-		if (input.IsKeyTriggered(DIK_RETURN) || input.IsKeyTriggered(DIK_NUMPADENTER)) {
-			if (m_pauseSelect == 0) {
-				m_paused = false;
-			}
-			else {
-				SceneManager::Request("TitleScene");
-			}
-		}
+	}
+
+	if (!m_scanLive) {
+		return;
+	}
+
+	m_scanAge += dt;
+	if (m_scanAge >= kScanDuration) {
+		m_scanLive = false;
+		m_scanAge = -1.0f;
+	}
+}
+
+void DojoScene::DrawScan()
+{
+	if (!m_scanLive || m_scanAge < 0.0f) {
+		return;
+	}
+
+	float t = std::clamp(m_scanAge / kScanDuration, 0.0f, 1.0f);
+	float grow = 1.0f - (1.0f - t) * (1.0f - t);
+	WorldScanParams drawParams = m_scan;
+	drawParams.color.w = 1.0f - t;
+	WorldScanDrawerDraw(
+		grow * GameSettings::Get().scanMaxRadius,
+		m_scanOrigin.x,
+		m_scanOrigin.y,
+		m_scanOrigin.z,
+		drawParams);
+}
+
+void DojoScene::update(uint64_t deltatime) 
+{
+	auto& input = CInputManager::GetInstance();
+	if (PauseMenuHandleInput(m_pause)) {
 		return;
 	}
 
@@ -313,6 +364,8 @@ void DojoScene::update(uint64_t deltatime)
 	}
 
 	UpdateNoise(dt);
+	UpdateScan(dt);
+	TryCastScan();
 
 	if (m_guard && m_ninja) {
 		m_guard->SetPlayerPos(m_ninja->getPos());
@@ -365,9 +418,13 @@ void DojoScene::DrawSet()
 
 void DojoScene::DrawHud()
 {
+	const float pad = 12.0f;
+	float sw = static_cast<float>(Application::GetWidth());
+	float sh = static_cast<float>(Application::GetHeight());
+	float hudW = (std::min)(280.0f, sw - pad * 2.0f);
 	ImGui::SetNextWindowBgAlpha(0.55f);
-	ImGui::SetNextWindowPos(ImVec2(16.0f, 16.0f), ImGuiCond_Always);
-	ImGui::SetNextWindowSize(ImVec2(280.0f, 92.0f), ImGuiCond_Always);
+	ImGui::SetNextWindowPos(ImVec2(pad, pad), ImGuiCond_Always);
+	ImGui::SetNextWindowSize(ImVec2(hudW, 130.0f), ImGuiCond_Always);
 	ImGui::Begin("##DojoHud", nullptr,
 		ImGuiWindowFlags_NoDecoration |
 		ImGuiWindowFlags_NoNav |
@@ -385,47 +442,31 @@ void DojoScene::DrawHud()
 	else {
 		ImGui::TextColored(ImVec4(0.65f, 0.65f, 0.60f, 1.0f), "QUIET");
 	}
+
+	if (m_scanCool <= 0.0f && !m_scanLive) {
+		ImGui::TextColored(ImVec4(0.35f, 0.95f, 1.0f, 1.0f), "SCAN  READY");
+		ImGui::ProgressBar(1.0f, ImVec2(-1.0f, 0.0f), " ");
+	}
+	else {
+		float remain = m_scanCool;
+		float filled = 1.0f - std::clamp(remain / GameSettings::Get().scanCooldown, 0.0f, 1.0f);
+		ImGui::TextColored(ImVec4(0.72f, 0.72f, 0.68f, 1.0f), "SCAN  %.1f", remain);
+		ImGui::ProgressBar(filled, ImVec2(-1.0f, 0.0f), " ");
+	}
 	ImGui::End();
 
-	if (m_hintSec < 6.0f) {
-		float w = 620.0f;
-		float x = (static_cast<float>(Application::GetWidth()) - w) * 0.5f;
-		float y = static_cast<float>(Application::GetHeight()) - 70.0f;
-		ImGui::SetNextWindowPos(ImVec2(x, y), ImGuiCond_Always);
-		ImGui::SetNextWindowSize(ImVec2(w, 48.0f), ImGuiCond_Always);
+	if (GameSettings::Get().showHints && m_hintSec < 6.0f) {
+		float w = (std::min)(760.0f, sw - pad * 2.0f);
+		ImGui::SetNextWindowPos(ImVec2(sw * 0.5f, sh - pad), ImGuiCond_Always, ImVec2(0.5f, 1.0f));
+		ImGui::SetNextWindowSize(ImVec2(w, 0.0f), ImGuiCond_Always);
 		ImGui::Begin("##DojoHint", nullptr,
 			ImGuiWindowFlags_NoDecoration |
 			ImGuiWindowFlags_NoBackground |
 			ImGuiWindowFlags_NoNav |
 			ImGuiWindowFlags_NoMove);
-		MenuDrawCentered("Stay near the camera. Wood sings. Shift crouch. Esc pause.", ImVec4(0.82f, 0.78f, 0.62f, 1.0f));
+		MenuDrawCentered("Stay near the camera. Wood sings. Shift crouch. Space scan. Esc menu.", ImVec4(0.82f, 0.78f, 0.62f, 1.0f));
 		ImGui::End();
 	}
-}
-
-void DojoScene::DrawPause()
-{
-	float w = 420.0f;
-	float h = 240.0f;
-	float x = (static_cast<float>(Application::GetWidth()) - w) * 0.5f;
-	float y = (static_cast<float>(Application::GetHeight()) - h) * 0.5f;
-	ImGui::SetNextWindowPos(ImVec2(x, y), ImGuiCond_Always);
-	ImGui::SetNextWindowSize(ImVec2(w, h), ImGuiCond_Always);
-	ImGui::Begin("##DojoPause", nullptr,
-		ImGuiWindowFlags_NoDecoration |
-		ImGuiWindowFlags_NoNav |
-		ImGuiWindowFlags_NoMove);
-	MenuDrawCentered("PAUSED", ImVec4(0.95f, 0.82f, 0.38f, 1.0f));
-	ImGui::Dummy(ImVec2(0.0f, 12.0f));
-	MenuPushButtonStyle();
-	if (MenuDrawButton("Resume", 0, &m_pauseSelect, 1.0f)) {
-		m_paused = false;
-	}
-	if (MenuDrawButton("Title", 1, &m_pauseSelect, 1.0f)) {
-		SceneManager::Request("TitleScene");
-	}
-	MenuPopButtonStyle();
-	ImGui::End();
 }
 
 void DojoScene::draw(uint64_t deltatime) 
@@ -455,10 +496,9 @@ void DojoScene::draw(uint64_t deltatime)
 		m_ninja->draw(deltatime);
 	}
 
+	DrawScan();
 	DrawHud();
-	if (m_paused) {
-		DrawPause();
-	}
+	PauseMenuDraw(m_pause);
 }
 
 void DojoScene::dispose() 
@@ -471,5 +511,6 @@ void DojoScene::dispose()
 		m_guard->dispose();
 		m_guard.reset();
 	}
+	WorldScanDrawerDispose();
 	m_camera.Dispose();
 }

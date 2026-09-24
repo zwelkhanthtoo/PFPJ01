@@ -13,66 +13,192 @@
       <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
       <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
     </Filter>
-    <Filter Include="ソース ファイル\system">
-      <UniqueIdentifier>{eda46b34-8ea3-471c-ae19-02e15519aece}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="ソース ファイル\system\imgui">
-      <UniqueIdentifier>{c67b4b14-a28f-427e-9c08-e562cb723e52}</UniqueIdentifier>
-    </Filter>
     <Filter Include="ソース ファイル\scene">
       <UniqueIdentifier>{66c695e3-93b0-40e3-9b00-c1d80a7968a0}</UniqueIdentifier>
     </Filter>
     <Filter Include="ソース ファイル\gameobject">
       <UniqueIdentifier>{bea20bd2-e239-40eb-b14e-1888e3ab47d5}</UniqueIdentifier>
     </Filter>
-    <Filter Include="ソース ファイル\utility">
-      <UniqueIdentifier>{482e8855-fcf0-4649-8ebd-8008e86be101}</UniqueIdentifier>
+    <Filter Include="ソース ファイル\fx">
+      <UniqueIdentifier>{8f4c2a11-3b7e-4d91-9c22-a1d5e6f70814}</UniqueIdentifier>
     </Filter>
     <Filter Include="ソース ファイル\shader">
       <UniqueIdentifier>{7a0c2358-218f-4645-a4de-6cd0c1c6278c}</UniqueIdentifier>
     </Filter>
+    <Filter Include="ソース ファイル\system">
+      <UniqueIdentifier>{eda46b34-8ea3-471c-ae19-02e15519aece}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ソース ファイル\system\drawer">
+      <UniqueIdentifier>{8f4c2a11-3b7e-4d91-9c22-a1d5e6f70811}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ソース ファイル\system\mesh">
+      <UniqueIdentifier>{8f4c2a11-3b7e-4d91-9c22-a1d5e6f70812}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ソース ファイル\system\animation">
+      <UniqueIdentifier>{8f4c2a11-3b7e-4d91-9c22-a1d5e6f70813}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ソース ファイル\system\imgui">
+      <UniqueIdentifier>{c67b4b14-a28f-427e-9c08-e562cb723e52}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ソース ファイル\utility">
+      <UniqueIdentifier>{482e8855-fcf0-4649-8ebd-8008e86be101}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="system\AimOrientation.h">
-      <Filter>ソース ファイル\system</Filter>
+    <ClInclude Include="Application.h">
+      <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
-    <ClInclude Include="system\AssimpPerse.h">
-      <Filter>ソース ファイル\system</Filter>
+    <ClInclude Include="game.h">
+      <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
-    <ClInclude Include="system\BoneCombMatrix.h">
-      <Filter>ソース ファイル\system</Filter>
+    <ClInclude Include="main.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="fpscontrol.h">
+      <Filter>ソース ファイル\utility</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\CreditScene.h">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\OptionsScene.h">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\DojoScene.h">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\MenuUi.h">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\NightHall.h">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\NightLight.h">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\ResultScene.h">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\TitleScene.h">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\WallScene.h">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\WorldScanScene.h">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\BackroomsScene.h">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\SceneBloom.h">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="gameobject\enemy.h">
+      <Filter>ソース ファイル\gameobject</Filter>
+    </ClInclude>
+    <ClInclude Include="gameobject\field.h">
+      <Filter>ソース ファイル\gameobject</Filter>
+    </ClInclude>
+    <ClInclude Include="gameobject\gameobject.h">
+      <Filter>ソース ファイル\gameobject</Filter>
+    </ClInclude>
+    <ClInclude Include="gameobject\guard.h">
+      <Filter>ソース ファイル\gameobject</Filter>
+    </ClInclude>
+    <ClInclude Include="gameobject\ninja.h">
+      <Filter>ソース ファイル\gameobject</Filter>
+    </ClInclude>
+    <ClInclude Include="gameobject\player.h">
+      <Filter>ソース ファイル\gameobject</Filter>
+    </ClInclude>
+    <ClInclude Include="gameobject\wall.h">
+      <Filter>ソース ファイル\gameobject</Filter>
+    </ClInclude>
+    <ClInclude Include="system\WorldScanDrawer.h">
+      <Filter>ソース ファイル\fx</Filter>
     </ClInclude>
     <ClInclude Include="system\BoxDrawer.h">
-      <Filter>ソース ファイル\system</Filter>
+      <Filter>ソース ファイル\system\drawer</Filter>
+    </ClInclude>
+    <ClInclude Include="system\CapsuleDrawer.h">
+      <Filter>ソース ファイル\system\drawer</Filter>
+    </ClInclude>
+    <ClInclude Include="system\ConeDrawer.h">
+      <Filter>ソース ファイル\system\drawer</Filter>
+    </ClInclude>
+    <ClInclude Include="system\CylinderDrawer.h">
+      <Filter>ソース ファイル\system\drawer</Filter>
+    </ClInclude>
+    <ClInclude Include="system\LineDrawer.h">
+      <Filter>ソース ファイル\system\drawer</Filter>
+    </ClInclude>
+    <ClInclude Include="system\PlaneDrawer.h">
+      <Filter>ソース ファイル\system\drawer</Filter>
+    </ClInclude>
+    <ClInclude Include="system\SphereDrawer.h">
+      <Filter>ソース ファイル\system\drawer</Filter>
+    </ClInclude>
+    <ClInclude Include="system\TriangleDrawer.h">
+      <Filter>ソース ファイル\system\drawer</Filter>
+    </ClInclude>
+    <ClInclude Include="system\CBoxMesh.h">
+      <Filter>ソース ファイル\system\mesh</Filter>
+    </ClInclude>
+    <ClInclude Include="system\CConeMesh.h">
+      <Filter>ソース ファイル\system\mesh</Filter>
+    </ClInclude>
+    <ClInclude Include="system\CCylinderMesh.h">
+      <Filter>ソース ファイル\system\mesh</Filter>
+    </ClInclude>
+    <ClInclude Include="system\CLineMesh.h">
+      <Filter>ソース ファイル\system\mesh</Filter>
+    </ClInclude>
+    <ClInclude Include="system\CMesh.h">
+      <Filter>ソース ファイル\system\mesh</Filter>
+    </ClInclude>
+    <ClInclude Include="system\CMeshRenderer.h">
+      <Filter>ソース ファイル\system\mesh</Filter>
+    </ClInclude>
+    <ClInclude Include="system\CPlaneMesh.h">
+      <Filter>ソース ファイル\system\mesh</Filter>
+    </ClInclude>
+    <ClInclude Include="system\CSphereMesh.h">
+      <Filter>ソース ファイル\system\mesh</Filter>
+    </ClInclude>
+    <ClInclude Include="system\CStaticMesh.h">
+      <Filter>ソース ファイル\system\mesh</Filter>
+    </ClInclude>
+    <ClInclude Include="system\CStaticMeshRenderer.h">
+      <Filter>ソース ファイル\system\mesh</Filter>
+    </ClInclude>
+    <ClInclude Include="system\meshmanager.h">
+      <Filter>ソース ファイル\system\mesh</Filter>
+    </ClInclude>
+    <ClInclude Include="system\AimOrientation.h">
+      <Filter>ソース ファイル\system\animation</Filter>
+    </ClInclude>
+    <ClInclude Include="system\AssimpPerse.h">
+      <Filter>ソース ファイル\system\animation</Filter>
+    </ClInclude>
+    <ClInclude Include="system\BoneCombMatrix.h">
+      <Filter>ソース ファイル\system\animation</Filter>
+    </ClInclude>
+    <ClInclude Include="system\CAnimationData.h">
+      <Filter>ソース ファイル\system\animation</Filter>
+    </ClInclude>
+    <ClInclude Include="system\CAnimationMesh.h">
+      <Filter>ソース ファイル\system\animation</Filter>
+    </ClInclude>
+    <ClInclude Include="system\CAnimationMeshBlender.h">
+      <Filter>ソース ファイル\system\animation</Filter>
+    </ClInclude>
+    <ClInclude Include="system\CAnimationObject.h">
+      <Filter>ソース ファイル\system\animation</Filter>
     </ClInclude>
     <ClInclude Include="system\C3DShape.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
     <ClInclude Include="system\camera.h">
-      <Filter>ソース ファイル\system</Filter>
-    </ClInclude>
-    <ClInclude Include="system\CAnimationData.h">
-      <Filter>ソース ファイル\system</Filter>
-    </ClInclude>
-    <ClInclude Include="system\CAnimationMesh.h">
-      <Filter>ソース ファイル\system</Filter>
-    </ClInclude>
-    <ClInclude Include="system\CAnimationMeshBlender.h">
-      <Filter>ソース ファイル\system</Filter>
-    </ClInclude>
-    <ClInclude Include="system\CAnimationObject.h">
-      <Filter>ソース ファイル\system</Filter>
-    </ClInclude>
-    <ClInclude Include="system\CapsuleDrawer.h">
-      <Filter>ソース ファイル\system</Filter>
-    </ClInclude>
-    <ClInclude Include="system\CBoxMesh.h">
-      <Filter>ソース ファイル\system</Filter>
-    </ClInclude>
-    <ClInclude Include="system\CConeMesh.h">
-      <Filter>ソース ファイル\system</Filter>
-    </ClInclude>
-    <ClInclude Include="system\CCylinderMesh.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
     <ClInclude Include="system\CDirectInput.h">
@@ -81,25 +207,13 @@
     <ClInclude Include="system\CIndexBuffer.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
-    <ClInclude Include="system\CLineMesh.h">
-      <Filter>ソース ファイル\system</Filter>
-    </ClInclude>
     <ClInclude Include="system\CMaterial.h">
-      <Filter>ソース ファイル\system</Filter>
-    </ClInclude>
-    <ClInclude Include="system\CMesh.h">
-      <Filter>ソース ファイル\system</Filter>
-    </ClInclude>
-    <ClInclude Include="system\CMeshRenderer.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
     <ClInclude Include="system\collision.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
     <ClInclude Include="system\commontypes.h">
-      <Filter>ソース ファイル\system</Filter>
-    </ClInclude>
-    <ClInclude Include="system\ConeDrawer.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
     <ClInclude Include="system\CPlane.h">
@@ -111,16 +225,7 @@
     <ClInclude Include="system\CShader.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
-    <ClInclude Include="system\CSphereMesh.h">
-      <Filter>ソース ファイル\system</Filter>
-    </ClInclude>
     <ClInclude Include="system\CSprite.h">
-      <Filter>ソース ファイル\system</Filter>
-    </ClInclude>
-    <ClInclude Include="system\CStaticMesh.h">
-      <Filter>ソース ファイル\system</Filter>
-    </ClInclude>
-    <ClInclude Include="system\CStaticMeshRenderer.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
     <ClInclude Include="system\CTexture.h">
@@ -132,9 +237,6 @@
     <ClInclude Include="system\CVertexBuffer.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
-    <ClInclude Include="system\CylinderDrawer.h">
-      <Filter>ソース ファイル\system</Filter>
-    </ClInclude>
     <ClInclude Include="system\DebugUI.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
@@ -144,19 +246,19 @@
     <ClInclude Include="system\dx11helper.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
+    <ClInclude Include="system\Inputmanager.h">
+      <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
     <ClInclude Include="system\IScene.h">
-      <Filter>ソース ファイル\system</Filter>
-    </ClInclude>
-    <ClInclude Include="system\LineDrawer.h">
-      <Filter>ソース ファイル\system</Filter>
-    </ClInclude>
-    <ClInclude Include="system\meshmanager.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
     <ClInclude Include="system\noncopyable.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
     <ClInclude Include="system\RandomEngine.h">
+      <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
+    <ClInclude Include="system\GameSettings.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
     <ClInclude Include="system\renderer.h">
@@ -171,9 +273,6 @@
     <ClInclude Include="system\scenemanager.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
-    <ClInclude Include="system\SphereDrawer.h">
-      <Filter>ソース ファイル\system</Filter>
-    </ClInclude>
     <ClInclude Include="system\stb_image.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
@@ -183,14 +282,8 @@
     <ClInclude Include="system\transform.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
-    <ClInclude Include="system\TriangleDrawer.h">
-      <Filter>ソース ファイル\system</Filter>
-    </ClInclude>
     <ClInclude Include="system\utility.h">
-      <Filter>ソース ファイル\system</Filter>
-    </ClInclude>
-    <ClInclude Include="system\WorldScanDrawer.h">
-      <Filter>ソース ファイル\system</Filter>
+      <Filter>ソース ファイル\utility</Filter>
     </ClInclude>
     <ClInclude Include="system\imgui\imconfig.h">
       <Filter>ソース ファイル\system\imgui</Filter>
@@ -216,85 +309,130 @@
     <ClInclude Include="system\imgui\imstb_truetype.h">
       <Filter>ソース ファイル\system\imgui</Filter>
     </ClInclude>
-    <ClInclude Include="Application.h">
-      <Filter>ソース ファイル</Filter>
-    </ClInclude>
-    <ClInclude Include="game.h">
-      <Filter>ソース ファイル</Filter>
-    </ClInclude>
-    <ClInclude Include="main.h">
-      <Filter>ソース ファイル</Filter>
-    </ClInclude>
-    <ClInclude Include="scene\CreditScene.h">
-      <Filter>ソース ファイル\scene</Filter>
-    </ClInclude>
-    <ClInclude Include="scene\MenuUi.h">
-      <Filter>ソース ファイル\scene</Filter>
-    </ClInclude>
-    <ClInclude Include="scene\DojoScene.h">
-      <Filter>ソース ファイル\scene</Filter>
-    </ClInclude>
-    <ClInclude Include="scene\NightHall.h">
-      <Filter>ソース ファイル\scene</Filter>
-    </ClInclude>
-    <ClInclude Include="scene\NightLight.h">
-      <Filter>ソース ファイル\scene</Filter>
-    </ClInclude>
-    <ClInclude Include="scene\ResultScene.h">
-      <Filter>ソース ファイル\scene</Filter>
-    </ClInclude>
-    <ClInclude Include="scene\TitleScene.h">
-      <Filter>ソース ファイル\scene</Filter>
-    </ClInclude>
-    <ClInclude Include="scene\WallScene.h">
-      <Filter>ソース ファイル\scene</Filter>
-    </ClInclude>
-    <ClInclude Include="scene\WorldScanScene.h">
-      <Filter>ソース ファイル\scene</Filter>
-    </ClInclude>
-    <ClInclude Include="fpscontrol.h">
-      <Filter>ソース ファイル</Filter>
-    </ClInclude>
-    <ClInclude Include="gameobject\guard.h">
-      <Filter>ソース ファイル\gameobject</Filter>
-    </ClInclude>
-    <ClInclude Include="gameobject\ninja.h">
-      <Filter>ソース ファイル\gameobject</Filter>
-    </ClInclude>
-    <ClInclude Include="gameobject\player.h">
-      <Filter>ソース ファイル\gameobject</Filter>
-    </ClInclude>
-    <ClInclude Include="system\Inputmanager.h">
-      <Filter>ソース ファイル\system</Filter>
-    </ClInclude>
-    <ClInclude Include="system\PlaneDrawer.h">
-      <Filter>ソース ファイル\system</Filter>
-    </ClInclude>
-    <ClInclude Include="system\CPlaneMesh.h">
-      <Filter>ソース ファイル\system</Filter>
-    </ClInclude>
-    <ClInclude Include="gameobject\enemy.h">
-      <Filter>ヘッダー ファイル</Filter>
-    </ClInclude>
-    <ClInclude Include="gameobject\field.h">
-      <Filter>ソース ファイル\gameobject</Filter>
-    </ClInclude>
-    <ClInclude Include="gameobject\gameobject.h">
-      <Filter>ソース ファイル\gameobject</Filter>
-    </ClInclude>
-    <ClInclude Include="gameobject\wall.h">
-      <Filter>ソース ファイル\gameobject</Filter>
-    </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="system\AssimpPerse.cpp">
-      <Filter>ソース ファイル\system</Filter>
+    <ClCompile Include="Application.cpp">
+      <Filter>ソース ファイル</Filter>
     </ClCompile>
-    <ClCompile Include="system\BoneCombMatrix.cpp">
-      <Filter>ソース ファイル\system</Filter>
+    <ClCompile Include="game.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="main.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\CreditScene.cpp">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\OptionsScene.cpp">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\DojoScene.cpp">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\NightHall.cpp">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\ResultScene.cpp">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\TitleScene.cpp">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\WallScene.cpp">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\WorldScanScene.cpp">
+      <Filter>ソース ファイル\fx</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\BackroomsScene.cpp">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\SceneBloom.cpp">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="gameobject\enemy.cpp">
+      <Filter>ソース ファイル\gameobject</Filter>
+    </ClCompile>
+    <ClCompile Include="gameobject\field.cpp">
+      <Filter>ソース ファイル\gameobject</Filter>
+    </ClCompile>
+    <ClCompile Include="gameobject\guard.cpp">
+      <Filter>ソース ファイル\gameobject</Filter>
+    </ClCompile>
+    <ClCompile Include="gameobject\ninja.cpp">
+      <Filter>ソース ファイル\gameobject</Filter>
+    </ClCompile>
+    <ClCompile Include="gameobject\player.cpp">
+      <Filter>ソース ファイル\gameobject</Filter>
+    </ClCompile>
+    <ClCompile Include="gameobject\wall.cpp">
+      <Filter>ソース ファイル\gameobject</Filter>
+    </ClCompile>
+    <ClCompile Include="system\WorldScanDrawer.cpp">
+      <Filter>ソース ファイル\fx</Filter>
     </ClCompile>
     <ClCompile Include="system\BoxDrawer.cpp">
-      <Filter>ソース ファイル\system</Filter>
+      <Filter>ソース ファイル\system\drawer</Filter>
+    </ClCompile>
+    <ClCompile Include="system\CapsuleDrawer.cpp">
+      <Filter>ソース ファイル\system\drawer</Filter>
+    </ClCompile>
+    <ClCompile Include="system\ConeDrawer.cpp">
+      <Filter>ソース ファイル\system\drawer</Filter>
+    </ClCompile>
+    <ClCompile Include="system\CylinderDrawer.cpp">
+      <Filter>ソース ファイル\system\drawer</Filter>
+    </ClCompile>
+    <ClCompile Include="system\LineDrawer.cpp">
+      <Filter>ソース ファイル\system\drawer</Filter>
+    </ClCompile>
+    <ClCompile Include="system\PlaneDrawer.cpp">
+      <Filter>ソース ファイル\system\drawer</Filter>
+    </ClCompile>
+    <ClCompile Include="system\SphereDrawer.cpp">
+      <Filter>ソース ファイル\system\drawer</Filter>
+    </ClCompile>
+    <ClCompile Include="system\TriangleDrawer.cpp">
+      <Filter>ソース ファイル\system\drawer</Filter>
+    </ClCompile>
+    <ClCompile Include="system\CConeMesh.cpp">
+      <Filter>ソース ファイル\system\mesh</Filter>
+    </ClCompile>
+    <ClCompile Include="system\CCylinderMesh.cpp">
+      <Filter>ソース ファイル\system\mesh</Filter>
+    </ClCompile>
+    <ClCompile Include="system\CLineMesh.cpp">
+      <Filter>ソース ファイル\system\mesh</Filter>
+    </ClCompile>
+    <ClCompile Include="system\CPlaneMesh.cpp">
+      <Filter>ソース ファイル\system\mesh</Filter>
+    </ClCompile>
+    <ClCompile Include="system\CStaticMesh.cpp">
+      <Filter>ソース ファイル\system\mesh</Filter>
+    </ClCompile>
+    <ClCompile Include="system\CStaticMeshRenderer.cpp">
+      <Filter>ソース ファイル\system\mesh</Filter>
+    </ClCompile>
+    <ClCompile Include="system\meshmanager.cpp">
+      <Filter>ソース ファイル\system\mesh</Filter>
+    </ClCompile>
+    <ClCompile Include="system\AssimpPerse.cpp">
+      <Filter>ソース ファイル\system\animation</Filter>
+    </ClCompile>
+    <ClCompile Include="system\BoneCombMatrix.cpp">
+      <Filter>ソース ファイル\system\animation</Filter>
+    </ClCompile>
+    <ClCompile Include="system\CAnimationData.cpp">
+      <Filter>ソース ファイル\system\animation</Filter>
+    </ClCompile>
+    <ClCompile Include="system\CAnimationMesh.cpp">
+      <Filter>ソース ファイル\system\animation</Filter>
+    </ClCompile>
+    <ClCompile Include="system\CAnimationMeshBlender.cpp">
+      <Filter>ソース ファイル\system\animation</Filter>
+    </ClCompile>
+    <ClCompile Include="system\CAnimationObject.cpp">
+      <Filter>ソース ファイル\system\animation</Filter>
     </ClCompile>
     <ClCompile Include="system\C3DShape.cpp">
       <Filter>ソース ファイル\system</Filter>
@@ -302,34 +440,7 @@
     <ClCompile Include="system\camera.cpp">
       <Filter>ソース ファイル\system</Filter>
     </ClCompile>
-    <ClCompile Include="system\CAnimationData.cpp">
-      <Filter>ソース ファイル\system</Filter>
-    </ClCompile>
-    <ClCompile Include="system\CAnimationMesh.cpp">
-      <Filter>ソース ファイル\system</Filter>
-    </ClCompile>
-    <ClCompile Include="system\CAnimationMeshBlender.cpp">
-      <Filter>ソース ファイル\system</Filter>
-    </ClCompile>
-    <ClCompile Include="system\CAnimationObject.cpp">
-      <Filter>ソース ファイル\system</Filter>
-    </ClCompile>
-    <ClCompile Include="system\CapsuleDrawer.cpp">
-      <Filter>ソース ファイル\system</Filter>
-    </ClCompile>
-    <ClCompile Include="system\CConeMesh.cpp">
-      <Filter>ソース ファイル\system</Filter>
-    </ClCompile>
-    <ClCompile Include="system\CCylinderMesh.cpp">
-      <Filter>ソース ファイル\system</Filter>
-    </ClCompile>
-    <ClCompile Include="system\CLineMesh.cpp">
-      <Filter>ソース ファイル\system</Filter>
-    </ClCompile>
     <ClCompile Include="system\collision.cpp">
-      <Filter>ソース ファイル\system</Filter>
-    </ClCompile>
-    <ClCompile Include="system\ConeDrawer.cpp">
       <Filter>ソース ファイル\system</Filter>
     </ClCompile>
     <ClCompile Include="system\CPlane.cpp">
@@ -341,28 +452,16 @@
     <ClCompile Include="system\CSprite.cpp">
       <Filter>ソース ファイル\system</Filter>
     </ClCompile>
-    <ClCompile Include="system\CStaticMesh.cpp">
-      <Filter>ソース ファイル\system</Filter>
-    </ClCompile>
-    <ClCompile Include="system\CStaticMeshRenderer.cpp">
-      <Filter>ソース ファイル\system</Filter>
-    </ClCompile>
     <ClCompile Include="system\CTexture.cpp">
-      <Filter>ソース ファイル\system</Filter>
-    </ClCompile>
-    <ClCompile Include="system\CylinderDrawer.cpp">
       <Filter>ソース ファイル\system</Filter>
     </ClCompile>
     <ClCompile Include="system\DebugUI.cpp">
       <Filter>ソース ファイル\system</Filter>
     </ClCompile>
+    <ClCompile Include="system\DirectWrite.cpp">
+      <Filter>ソース ファイル\system</Filter>
+    </ClCompile>
     <ClCompile Include="system\dx11helper.cpp">
-      <Filter>ソース ファイル\system</Filter>
-    </ClCompile>
-    <ClCompile Include="system\LineDrawer.cpp">
-      <Filter>ソース ファイル\system</Filter>
-    </ClCompile>
-    <ClCompile Include="system\meshmanager.cpp">
       <Filter>ソース ファイル\system</Filter>
     </ClCompile>
     <ClCompile Include="system\renderer.cpp">
@@ -371,23 +470,14 @@
     <ClCompile Include="system\scenemanager.cpp">
       <Filter>ソース ファイル\system</Filter>
     </ClCompile>
-    <ClCompile Include="system\SphereDrawer.cpp">
-      <Filter>ソース ファイル\system</Filter>
-    </ClCompile>
     <ClCompile Include="system\stb.cpp">
       <Filter>ソース ファイル\system</Filter>
     </ClCompile>
     <ClCompile Include="system\stbperlin.cpp">
       <Filter>ソース ファイル\system</Filter>
     </ClCompile>
-    <ClCompile Include="system\TriangleDrawer.cpp">
-      <Filter>ソース ファイル\system</Filter>
-    </ClCompile>
     <ClCompile Include="system\utility.cpp">
-      <Filter>ソース ファイル\system</Filter>
-    </ClCompile>
-    <ClCompile Include="system\WorldScanDrawer.cpp">
-      <Filter>ソース ファイル\system</Filter>
+      <Filter>ソース ファイル\utility</Filter>
     </ClCompile>
     <ClCompile Include="system\imgui\imgui.cpp">
       <Filter>ソース ファイル\system\imgui</Filter>
@@ -409,63 +499,6 @@
     </ClCompile>
     <ClCompile Include="system\imgui\imgui_widgets.cpp">
       <Filter>ソース ファイル\system\imgui</Filter>
-    </ClCompile>
-    <ClCompile Include="Application.cpp">
-      <Filter>ソース ファイル</Filter>
-    </ClCompile>
-    <ClCompile Include="game.cpp">
-      <Filter>ソース ファイル</Filter>
-    </ClCompile>
-    <ClCompile Include="main.cpp">
-      <Filter>ソース ファイル</Filter>
-    </ClCompile>
-    <ClCompile Include="system\DirectWrite.cpp">
-      <Filter>ソース ファイル\system</Filter>
-    </ClCompile>
-    <ClCompile Include="scene\CreditScene.cpp">
-      <Filter>ソース ファイル\scene</Filter>
-    </ClCompile>
-    <ClCompile Include="scene\NightHall.cpp">
-      <Filter>ソース ファイル\scene</Filter>
-    </ClCompile>
-    <ClCompile Include="scene\DojoScene.cpp">
-      <Filter>ソース ファイル\scene</Filter>
-    </ClCompile>
-    <ClCompile Include="scene\ResultScene.cpp">
-      <Filter>ソース ファイル\scene</Filter>
-    </ClCompile>
-    <ClCompile Include="scene\TitleScene.cpp">
-      <Filter>ソース ファイル\scene</Filter>
-    </ClCompile>
-    <ClCompile Include="scene\WallScene.cpp">
-      <Filter>ソース ファイル\scene</Filter>
-    </ClCompile>
-    <ClCompile Include="scene\WorldScanScene.cpp">
-      <Filter>ソース ファイル\scene</Filter>
-    </ClCompile>
-    <ClCompile Include="gameobject\guard.cpp">
-      <Filter>ソース ファイル\gameobject</Filter>
-    </ClCompile>
-    <ClCompile Include="gameobject\ninja.cpp">
-      <Filter>ソース ファイル\gameobject</Filter>
-    </ClCompile>
-    <ClCompile Include="gameobject\player.cpp">
-      <Filter>ソース ファイル\gameobject</Filter>
-    </ClCompile>
-    <ClCompile Include="gameobject\field.cpp">
-      <Filter>ソース ファイル\gameobject</Filter>
-    </ClCompile>
-    <ClCompile Include="gameobject\wall.cpp">
-      <Filter>ソース ファイル\gameobject</Filter>
-    </ClCompile>
-    <ClCompile Include="system\PlaneDrawer.cpp">
-      <Filter>ソース ファイル\system</Filter>
-    </ClCompile>
-    <ClCompile Include="system\CPlaneMesh.cpp">
-      <Filter>ソース ファイル\system</Filter>
-    </ClCompile>
-    <ClCompile Include="gameobject\enemy.cpp">
-      <Filter>ソース ファイル</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -491,9 +524,36 @@
       <Filter>ソース ファイル\shader</Filter>
     </FxCompile>
     <FxCompile Include="shader\worldScanPS.hlsl">
-      <Filter>ソース ファイル\shader</Filter>
+      <Filter>ソース ファイル\fx</Filter>
     </FxCompile>
     <FxCompile Include="shader\worldScanVS.hlsl">
+      <Filter>ソース ファイル\fx</Filter>
+    </FxCompile>
+    <FxCompile Include="shader\bloomVS.hlsl">
+      <Filter>ソース ファイル\shader</Filter>
+    </FxCompile>
+    <FxCompile Include="shader\bloomAtomVS.hlsl">
+      <Filter>ソース ファイル\shader</Filter>
+    </FxCompile>
+    <FxCompile Include="shader\bloomPhongVS.hlsl">
+      <Filter>ソース ファイル\shader</Filter>
+    </FxCompile>
+    <FxCompile Include="shader\bloomPhongSpecularPS.hlsl">
+      <Filter>ソース ファイル\shader</Filter>
+    </FxCompile>
+    <FxCompile Include="shader\bloomPhongShadingPS.hlsl">
+      <Filter>ソース ファイル\shader</Filter>
+    </FxCompile>
+    <FxCompile Include="shader\bloomCopyPS.hlsl">
+      <Filter>ソース ファイル\shader</Filter>
+    </FxCompile>
+    <FxCompile Include="shader\bloomCompositePS.hlsl">
+      <Filter>ソース ファイル\shader</Filter>
+    </FxCompile>
+    <FxCompile Include="shader\bloomLuminancePS.hlsl">
+      <Filter>ソース ファイル\shader</Filter>
+    </FxCompile>
+    <FxCompile Include="shader\bloomKawasePS.hlsl">
       <Filter>ソース ファイル\shader</Filter>
     </FxCompile>
   </ItemGroup>

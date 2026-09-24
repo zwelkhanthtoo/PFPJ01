@@ -40,7 +40,12 @@ void SphereDrawerInit()
 	
 }
 
-void SphereDrawerDraw(float radius,Color col,float ex, float ey, float ez)
+void SphereDrawerDraw(
+	float radius,
+	Color col,
+	float ex, float ey, float ez,
+	Color emit,
+	bool bindInternalShader)
 {
 	Matrix4x4 mtx = Matrix4x4::CreateScale(radius);
 
@@ -50,20 +55,26 @@ void SphereDrawerDraw(float radius,Color col,float ex, float ey, float ez)
 
 	Renderer::SetWorldMatrix(&mtx);
 	g_material.SetDiffuse(col);
+	g_material.SetAmbient(col);
+	g_material.SetEmission(emit);
 	g_material.Update();
 
-	g_shader.SetGPU();
+	if (bindInternalShader) {
+		g_shader.SetGPU();
+	}
 
 	g_material.SetGPU();
 	g_renderer.Draw();
 }
 
-void SphereDrawerDraw(SRT srt ,Color col)
+void SphereDrawerDraw(SRT srt ,Color col, Color emit)
 {
 	Matrix4x4 mtx = srt.GetMatrix();
 
 	Renderer::SetWorldMatrix(&mtx);
 	g_material.SetDiffuse(col);
+	g_material.SetAmbient(col);
+	g_material.SetEmission(emit);
 	g_material.Update();
 
 	g_shader.SetGPU();
@@ -72,10 +83,12 @@ void SphereDrawerDraw(SRT srt ,Color col)
 	g_renderer.Draw();
 }
 
-void SphereDrawerDraw(Matrix4x4 mtx, Color col)
+void SphereDrawerDraw(Matrix4x4 mtx, Color col, Color emit)
 {
 	Renderer::SetWorldMatrix(&mtx);
 	g_material.SetDiffuse(col);
+	g_material.SetAmbient(col);
+	g_material.SetEmission(emit);
 	g_material.Update();
 
 	g_shader.SetGPU();

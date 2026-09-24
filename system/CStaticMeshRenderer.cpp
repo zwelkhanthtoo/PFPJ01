@@ -38,17 +38,27 @@ void CStaticMeshRenderer::Draw()
 	for (int i = 0; i < m_Subsets.size(); i++)
 	{
 		// マテリアルをセット(サブセット情報の中にあるマテリアルインデックを使用する)
-		m_Materiales[m_Subsets[i].MaterialIdx]->SetGPU();
-
-		if (m_Materiales[m_Subsets[i].MaterialIdx]->isDiffuseTextureEnable())
-		{
-			m_DiffuseTextures[m_Subsets[i].MaterialIdx]->SetGPU();
+		const unsigned int midx = m_Subsets[i].MaterialIdx;
+		if (midx >= m_Materiales.size() || !m_Materiales[midx]) {
+			continue;
 		}
 
-		// サブセットの描画
+		m_Materiales[midx]->SetGPU();
+
+		if (m_Materiales[midx]->isDiffuseTextureEnable() &&
+			midx < m_DiffuseTextures.size() &&
+			m_DiffuseTextures[midx])
+		{
+			m_DiffuseTextures[midx]->SetGPU();
+		}
+
+		if (m_Subsets[i].IndexNum == 0) {
+			continue;
+		}
+
 		DrawSubset(
-			m_Subsets[i].IndexNum,							// 描画するインデックス数
-			m_Subsets[i].IndexBase,							// 最初のインデックスバッファの位置	
-			m_Subsets[i].VertexBase);						// 頂点バッファの最初から使用
+			m_Subsets[i].IndexNum,
+			m_Subsets[i].IndexBase,
+			m_Subsets[i].VertexBase);
 	}
 }

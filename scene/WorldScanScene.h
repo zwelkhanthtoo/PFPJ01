@@ -1,4 +1,5 @@
 #pragma once
+#include "PauseMenu.h"
 #include "../system/SceneClassFactory.h"
 #include "../system/IScene.h"
 #include "../system/camera.h"
@@ -26,8 +27,11 @@ private:
 	float m_scanSpeed = 1.0f;
 	Vector3 m_pulseOrigin{ 0.0f, 0.0f, 0.0f };
 	bool m_pulseLive = false;
+	PauseMenu m_pause;
 
 	void UpdateCamera(float dt);
+	void ApplyOrbitCamera();
+	void ApplyWheelZoom();
 	void StartPulse();
 	void DrawCourtyard();
 	void DrawHud();

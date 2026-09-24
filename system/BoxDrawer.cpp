@@ -43,7 +43,7 @@ void BoxDrawerInit()
 }
 
 void BoxDrawerDraw(float width, float height, float depth, 
-	Color col, float posx, float posy, float posz, Color emit)
+	Color col, float posx, float posy, float posz, Color emit, bool bindInternalShader)
 {
 	Matrix4x4 mtx = Matrix4x4::CreateScale(width,height,depth);
 
@@ -51,7 +51,9 @@ void BoxDrawerDraw(float width, float height, float depth,
 	mtx._42 = posy;
 	mtx._43 = posz;
 
-	g_shader.SetGPU();
+	if (bindInternalShader) {
+		g_shader.SetGPU();
+	}
 
 	Renderer::SetWorldMatrix(&mtx);
 	g_material.SetDiffuse(col);

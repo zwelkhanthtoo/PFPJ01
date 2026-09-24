@@ -186,6 +186,9 @@ bool CTexture::LoadFromFemory(const unsigned char* Data,int len) {
 // テクスチャをGPUにセット
 void CTexture::SetGPU()
 {
+	if (!m_srv) {
+		return;
+	}
 	ID3D11DeviceContext* devicecontext = Renderer::GetDeviceContext();
 	devicecontext->PSSetShaderResources(0, 1, m_srv.GetAddressOf());
 }

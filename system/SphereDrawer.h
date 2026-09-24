@@ -4,13 +4,18 @@
 #include	"transform.h"
 
 void SphereDrawerInit();
-void SphereDrawerDraw(float radius, Color col, float ex, float ey, float ez);
-void SphereDrawerDraw(SRT rts, Color col);
-void SphereDrawerDraw(Matrix4x4 mtx, Color col);
+void SphereDrawerDraw(
+	float radius,
+	Color col,
+	float ex, float ey, float ez,
+	Color emit = Color(0.0f, 0.0f, 0.0f, 0.0f),
+	bool bindInternalShader = true);
+void SphereDrawerDraw(SRT rts, Color col, Color emit = Color(0.0f, 0.0f, 0.0f, 0.0f));
+void SphereDrawerDraw(Matrix4x4 mtx, Color col, Color emit = Color(0.0f, 0.0f, 0.0f, 0.0f));
 void SphereDrawerDrawShadow(
-	float radius,       // ‹…‚Ì”¼Œa‚É‡‚í‚¹‚½‰eƒTƒCƒY
-	float groundY,      // ’n–Ê‚Ì Y ‚‚³
-	float ex, float ez, // ‰e‚Ì XZ ˆÊ’ui‹…‚ÌˆÊ’u‚É‡‚í‚¹‚éj
-	Color shadowColor   // Œ¸Z‚·‚é‰eFi—á: Color(0.3f,0.3f,0.3f,1)j
+	float radius,       // ï¿½ï¿½ï¿½Ì”ï¿½ï¿½aï¿½Éï¿½ï¿½í‚¹ï¿½ï¿½ï¿½eï¿½Tï¿½Cï¿½Y
+	float groundY,      // ï¿½nï¿½Ê‚ï¿½ Y ï¿½ï¿½ï¿½ï¿½
+	float ex, float ez, // ï¿½eï¿½ï¿½ XZ ï¿½Ê’uï¿½iï¿½ï¿½ï¿½ÌˆÊ’uï¿½Éï¿½ï¿½í‚¹ï¿½ï¿½j
+	Color shadowColor   // ï¿½ï¿½ï¿½Zï¿½ï¿½ï¿½ï¿½eï¿½Fï¿½iï¿½ï¿½: Color(0.3f,0.3f,0.3f,1)ï¿½j
 );
 

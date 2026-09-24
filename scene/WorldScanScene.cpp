@@ -4,6 +4,7 @@
 #include "../system/CylinderDrawer.h"
 #include "../system/DebugUI.h"
 #include "../system/Inputmanager.h"
+#include "../system/GameSettings.h"
 #include "../system/imgui/imgui.h"
 #include "../system/renderer.h"
 #include "../system/scenemanager.h"
@@ -26,6 +27,7 @@ void WorldScanScene::init()
 	m_scan.nearPlane = 1.0f;
 	m_scan.farPlane = 10000.0f;
 	m_scan.interiorStrength = 0.08f;
+	m_pause = {};
 	StartPulse();
 }
 
@@ -74,16 +76,20 @@ void WorldScanScene::UpdateCamera(float dt)
 	}
 
 	if (!io.WantCaptureMouse && ImGui::IsMouseDown(ImGuiMouseButton_Right)) {
-		m_azimuth += io.MouseDelta.x * 0.008f;
-		m_elevation += io.MouseDelta.y * 0.008f;
-	}
-	if (!io.WantCaptureMouse) {
-		m_radius -= io.MouseWheel * 3.5f;
+		const GameSettings& opt = GameSettings::Get();
+		float look = 0.008f * opt.mouseSensitivity;
+		m_azimuth += io.MouseDelta.x * look;
+		float dy = io.MouseDelta.y * look;
+		m_elevation += opt.invertMouseY ? -dy : dy;
 	}
 
 	m_elevation = std::clamp(m_elevation, 0.08f, 1.35f);
 	m_radius = std::clamp(m_radius, 8.0f, 90.0f);
+	ApplyOrbitCamera();
+}
 
+void WorldScanScene::ApplyOrbitCamera()
+{
 	Vector3 offset(
 		sinf(m_azimuth) * cosf(m_elevation) * m_radius,
 		sinf(m_elevation) * m_radius,
@@ -91,6 +97,17 @@ void WorldScanScene::UpdateCamera(float dt)
 	m_camera.SetPosition(m_lookat + offset);
 	m_camera.SetLookat(m_lookat);
 	m_camera.Update();
+}
+
+void WorldScanScene::ApplyWheelZoom()
+{
+	ImGuiIO& io = ImGui::GetIO();
+	if (io.WantCaptureMouse) {
+		return;
+	}
+	m_radius -= io.MouseWheel * 3.5f;
+	m_radius = std::clamp(m_radius, 8.0f, 90.0f);
+	ApplyOrbitCamera();
 }
 
 void WorldScanScene::update(uint64_t deltatime)
@@ -103,8 +120,7 @@ void WorldScanScene::update(uint64_t deltatime)
 	}
 
 	auto& input = CInputManager::GetInstance();
-	if (input.IsKeyTriggered(DIK_ESCAPE)) {
-		SceneManager::Request("TitleScene");
+	if (PauseMenuHandleInput(m_pause)) {
 		return;
 	}
 
@@ -151,13 +167,18 @@ void WorldScanScene::DrawCourtyard()
 
 void WorldScanScene::DrawHud()
 {
-	ImGui::SetNextWindowPos(ImVec2(16.0f, 16.0f), ImGuiCond_Always);
-	ImGui::SetNextWindowSize(ImVec2(340.0f, 360.0f), ImGuiCond_FirstUseEver);
-	ImGui::Begin("World Scan");
+	const float pad = 12.0f;
+	float sw = static_cast<float>(Application::GetWidth());
+	float sh = static_cast<float>(Application::GetHeight());
+	float w = (std::min)(340.0f, sw - pad * 2.0f);
+	float h = (std::min)(360.0f, sh - pad * 2.0f);
+	ImGui::SetNextWindowPos(ImVec2(pad, pad), ImGuiCond_Always);
+	ImGui::SetNextWindowSize(ImVec2(w, h), ImGuiCond_Always);
+	ImGui::Begin("World Scan", nullptr, ImGuiWindowFlags_NoMove);
 	ImGui::TextUnformatted("Space / LMB : pulse");
 	ImGui::TextUnformatted("WASD : move look-at   Q/E : height");
 	ImGui::TextUnformatted("RMB drag : orbit   Wheel : zoom");
-	ImGui::TextUnformatted("Esc : title");
+	ImGui::TextUnformatted("Esc : menu");
 	ImGui::Separator();
 	ImGui::SliderFloat("Thickness", &m_scan.thickness, 0.2f, 8.0f);
 	ImGui::SliderFloat("Power", &m_scan.power, 0.4f, 8.0f);
@@ -177,6 +198,9 @@ void WorldScanScene::DrawHud()
 
 void WorldScanScene::draw(uint64_t)
 {
+	if (!m_pause.open) {
+		ApplyWheelZoom();
+	}
 	ApplyMoonLight(0.0f, 0.0f);
 	m_camera.Draw();
 	DrawCourtyard();
@@ -195,5 +219,8 @@ void WorldScanScene::draw(uint64_t)
 			drawParams);
 	}
 
-	DrawHud();
+	if (!m_pause.open) {
+		DrawHud();
+	}
+	PauseMenuDraw(m_pause);
 }
