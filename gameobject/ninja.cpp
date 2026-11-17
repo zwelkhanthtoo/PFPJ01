@@ -4,6 +4,7 @@
 #include	"ninja.h"
 #include	"../system/BoxDrawer.h"
 #include	"../system/Inputmanager.h"
+#include	"../system/meshmanager.h"
 
 void ninja::init() 
 {
@@ -12,6 +13,7 @@ void ninja::init()
 	m_srt.rot = Vector3(0.0f, 0.0f, 0.0f);
 	m_moving = false;
 	m_crouch = false;
+	m_yaw = 1.5707963f;
 }
 
 void ninja::update(uint64_t delta) 
@@ -53,10 +55,16 @@ void ninja::update(uint64_t delta)
 	m_srt.pos.x = std::clamp(m_srt.pos.x, -16.0f, 20.0f);
 	m_srt.pos.z = std::clamp(m_srt.pos.z, -1.5f, 4.3f);
 	m_srt.pos.y = getHeight() * 0.5f;
+	if (m_moving) {
+		m_yaw = atan2f(-dirZ, dirX);
+	}
 }
 
 void ninja::draw(uint64_t delta) 
 {
+	if (MeshManager::ContainsRenderer("dojo_ninja")) {
+		return;
+	}
 	float h = getHeight();
 	float y = m_srt.pos.y;
 	BoxDrawerDraw(

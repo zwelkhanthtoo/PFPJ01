@@ -41,7 +41,7 @@ void DebugUI::Init(ID3D11Device* device, ID3D11DeviceContext* context)
         fontPath,
         28.0f,
         &cfgMenu,
-        io.Fonts->GetGlyphRangesDefault());
+        io.Fonts->GetGlyphRangesJapanese());
 
     ImFontConfig cfgTitle;
     cfgTitle.OversampleH = 3;

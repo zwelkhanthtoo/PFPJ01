@@ -30,6 +30,15 @@ ComPtr<ID3D11Buffer> Renderer::m_ViewBuffer;
 ComPtr<ID3D11Buffer> Renderer::m_ProjectionBuffer;
 ComPtr<ID3D11Buffer> Renderer::m_MaterialBuffer;
 ComPtr<ID3D11Buffer> Renderer::m_LightBuffer;
+ComPtr<ID3D11Buffer> Renderer::m_RoomLampBuffer;
+ROOM_LAMPS Renderer::m_RoomLamps{};
+ComPtr<ID3D11Buffer> Renderer::m_LightViewProjBuffer;
+ComPtr<ID3D11Texture2D> Renderer::m_WindowLightTex;
+ComPtr<ID3D11RenderTargetView> Renderer::m_WindowLightRTV;
+ComPtr<ID3D11ShaderResourceView> Renderer::m_WindowLightSRV;
+ComPtr<ID3D11Texture2D> Renderer::m_WindowLightDepth;
+ComPtr<ID3D11DepthStencilView> Renderer::m_WindowLightDSV;
+ComPtr<ID3D11SamplerState> Renderer::m_WindowLightSampler;
 
 ComPtr<ID3D11DepthStencilState> Renderer::m_DepthStateEnable;
 ComPtr<ID3D11DepthStencilState> Renderer::m_DepthStateDisable;
@@ -256,6 +265,46 @@ void Renderer::Init()
     m_DeviceContext->VSSetConstantBuffers(4, 1, m_LightBuffer.GetAddressOf());
     m_DeviceContext->PSSetConstantBuffers(4, 1, m_LightBuffer.GetAddressOf());
 
+    bufferDesc.ByteWidth = sizeof(ROOM_LAMPS);
+    m_Device->CreateBuffer(&bufferDesc, nullptr, m_RoomLampBuffer.GetAddressOf());
+    m_RoomLamps = {};
+    m_DeviceContext->UpdateSubresource(m_RoomLampBuffer.Get(), 0, nullptr, &m_RoomLamps, 0, 0);
+    m_DeviceContext->VSSetConstantBuffers(8, 1, m_RoomLampBuffer.GetAddressOf());
+    m_DeviceContext->PSSetConstantBuffers(8, 1, m_RoomLampBuffer.GetAddressOf());
+
+    bufferDesc.ByteWidth = sizeof(Matrix4x4);
+    m_Device->CreateBuffer(&bufferDesc, nullptr, m_LightViewProjBuffer.GetAddressOf());
+    Matrix4x4 lightVP = Matrix4x4::Identity;
+    m_DeviceContext->UpdateSubresource(m_LightViewProjBuffer.Get(), 0, nullptr, &lightVP, 0, 0);
+    m_DeviceContext->VSSetConstantBuffers(9, 1, m_LightViewProjBuffer.GetAddressOf());
+    m_DeviceContext->PSSetConstantBuffers(9, 1, m_LightViewProjBuffer.GetAddressOf());
+
+    D3D11_TEXTURE2D_DESC windowDesc{};
+    windowDesc.Width = 1024;
+    windowDesc.Height = 1024;
+    windowDesc.MipLevels = 1;
+    windowDesc.ArraySize = 1;
+    windowDesc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
+    windowDesc.SampleDesc.Count = 1;
+    windowDesc.Usage = D3D11_USAGE_DEFAULT;
+    windowDesc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+    m_Device->CreateTexture2D(&windowDesc, nullptr, m_WindowLightTex.GetAddressOf());
+    m_Device->CreateRenderTargetView(m_WindowLightTex.Get(), nullptr, m_WindowLightRTV.GetAddressOf());
+    m_Device->CreateShaderResourceView(m_WindowLightTex.Get(), nullptr, m_WindowLightSRV.GetAddressOf());
+
+    windowDesc.Format = DXGI_FORMAT_D32_FLOAT;
+    windowDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL;
+    m_Device->CreateTexture2D(&windowDesc, nullptr, m_WindowLightDepth.GetAddressOf());
+    m_Device->CreateDepthStencilView(m_WindowLightDepth.Get(), nullptr, m_WindowLightDSV.GetAddressOf());
+
+    D3D11_SAMPLER_DESC windowSamp{};
+    windowSamp.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+    windowSamp.AddressU = D3D11_TEXTURE_ADDRESS_CLAMP;
+    windowSamp.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
+    windowSamp.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+    windowSamp.MaxLOD = D3D11_FLOAT32_MAX;
+    m_Device->CreateSamplerState(&windowSamp, m_WindowLightSampler.GetAddressOf());
+
 }
 
 /**
@@ -281,6 +330,14 @@ void Renderer::Dispose()
     m_ViewBuffer.Reset();
     m_ProjectionBuffer.Reset();
     m_LightBuffer.Reset();
+    m_RoomLampBuffer.Reset();
+    m_LightViewProjBuffer.Reset();
+    m_WindowLightSampler.Reset();
+    m_WindowLightDSV.Reset();
+    m_WindowLightDepth.Reset();
+    m_WindowLightSRV.Reset();
+    m_WindowLightRTV.Reset();
+    m_WindowLightTex.Reset();
     m_MaterialBuffer.Reset();
     m_RenderTargetView.Reset();
     m_SwapChain.Reset();
@@ -307,6 +364,10 @@ void Renderer::SetClearColor(float r, float g, float b, float a)
 
 void Renderer::Begin()
 {
+    m_RoomLamps = {};
+    if (m_RoomLampBuffer) {
+        m_DeviceContext->UpdateSubresource(m_RoomLampBuffer.Get(), 0, nullptr, &m_RoomLamps, 0, 0);
+    }
     BindMainTargets(true);
     m_DeviceContext->ClearRenderTargetView(m_RenderTargetView.Get(), m_clearColor);
     m_DeviceContext->ClearDepthStencilView(m_DepthStencilView.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
@@ -460,6 +521,73 @@ void Renderer::SetLight(LIGHT Light)
     m_DeviceContext->VSSetConstantBuffers(4, 1, m_LightBuffer.GetAddressOf());
     m_DeviceContext->PSSetConstantBuffers(4, 1, m_LightBuffer.GetAddressOf());
     m_Light = Light;
+}
+
+void Renderer::SetRoomLamps(const ROOM_LAMPS& lamps)
+{
+    float shadow = m_RoomLamps.shojiShadow;
+    m_RoomLamps = lamps;
+    m_RoomLamps.shojiShadow = shadow;
+    if (!m_RoomLampBuffer) {
+        return;
+    }
+    m_DeviceContext->UpdateSubresource(m_RoomLampBuffer.Get(), 0, nullptr, &m_RoomLamps, 0, 0);
+    m_DeviceContext->VSSetConstantBuffers(8, 1, m_RoomLampBuffer.GetAddressOf());
+    m_DeviceContext->PSSetConstantBuffers(8, 1, m_RoomLampBuffer.GetAddressOf());
+}
+
+void Renderer::SetShojiShadow(float enabled)
+{
+    m_RoomLamps.shojiShadow = enabled;
+    if (!m_RoomLampBuffer) {
+        return;
+    }
+    m_DeviceContext->UpdateSubresource(m_RoomLampBuffer.Get(), 0, nullptr, &m_RoomLamps, 0, 0);
+}
+
+void Renderer::BeginWindowLightPass(const Matrix4x4& view, const Matrix4x4& proj)
+{
+    ID3D11ShaderResourceView* nullSrv = nullptr;
+    m_DeviceContext->PSSetShaderResources(1, 1, &nullSrv);
+
+    Matrix4x4 lightVP = proj.Transpose() * view.Transpose();
+    m_DeviceContext->UpdateSubresource(m_LightViewProjBuffer.Get(), 0, nullptr, &lightVP, 0, 0);
+    m_DeviceContext->VSSetConstantBuffers(9, 1, m_LightViewProjBuffer.GetAddressOf());
+    m_DeviceContext->PSSetConstantBuffers(9, 1, m_LightViewProjBuffer.GetAddressOf());
+
+    Matrix4x4 viewCopy = view;
+    Matrix4x4 projCopy = proj;
+    SetViewMatrix(&viewCopy);
+    SetProjectionMatrix(&projCopy);
+
+    const float clearColor[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
+    m_DeviceContext->OMSetRenderTargets(1, m_WindowLightRTV.GetAddressOf(), m_WindowLightDSV.Get());
+    m_DeviceContext->ClearRenderTargetView(m_WindowLightRTV.Get(), clearColor);
+    m_DeviceContext->ClearDepthStencilView(m_WindowLightDSV.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
+
+    D3D11_VIEWPORT viewport{};
+    viewport.Width = 1024.0f;
+    viewport.Height = 1024.0f;
+    viewport.MaxDepth = 1.0f;
+    m_DeviceContext->RSSetViewports(1, &viewport);
+    SetBlendState(BS_NONE);
+    SetDepthEnable(true);
+    DisableCulling(false);
+}
+
+void Renderer::EndWindowLightPass()
+{
+    BindMainTargets(true);
+    D3D11_VIEWPORT viewport{};
+    viewport.Width = static_cast<FLOAT>(Application::GetWidth());
+    viewport.Height = static_cast<FLOAT>(Application::GetHeight());
+    viewport.MaxDepth = 1.0f;
+    m_DeviceContext->RSSetViewports(1, &viewport);
+    SetBlendState(BS_ALPHABLEND);
+    SetDepthEnable(true);
+    DisableCulling(true);
+    m_DeviceContext->PSSetShaderResources(1, 1, m_WindowLightSRV.GetAddressOf());
+    m_DeviceContext->PSSetSamplers(1, 1, m_WindowLightSampler.GetAddressOf());
 }
 
 /**

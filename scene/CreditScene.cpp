@@ -50,7 +50,7 @@ void CreditScene::draw(uint64_t deltatime)
 	if (ImFont* titleFont = DebugUI::GetTitleFont()) {
 		ImGui::PushFont(titleFont);
 	}
-	MenuDrawCentered("SHUSAKU", ImVec4(0.95f, 0.82f, 0.38f, 1.0f));
+	MenuDrawCentered("SHIKAKU", ImVec4(0.95f, 0.82f, 0.38f, 1.0f));
 	if (DebugUI::GetTitleFont()) {
 		ImGui::PopFont();
 	}

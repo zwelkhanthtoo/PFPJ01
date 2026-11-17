@@ -1,4 +1,4 @@
-#include	"ResultScene.h"
+﻿#include	"ResultScene.h"
 #include	"NightHall.h"
 #include	"NightLight.h"
 #include	"MenuUi.h"
@@ -11,6 +11,7 @@
 #include	"../system/DebugUI.h"
 #include	"../Application.h"
 #include	<cmath>
+#include	<cstring>
 #include	<dinput.h>
 #include	<stdio.h>
 
@@ -24,7 +25,11 @@ namespace {
 	void ConfirmMenu(int select)
 	{
 		if (select == 0) {
-			SceneManager::Request("DojoScene");
+			const char* scene = RunResultData::Get().returnScene;
+			if (!scene || !scene[0]) {
+				scene = "DojoScene";
+			}
+			SceneManager::Request(scene);
 		}
 		else {
 			SceneManager::Request("TitleScene");
@@ -88,7 +93,7 @@ void ResultScene::draw(uint64_t deltatime)
 	m_camera.Draw();
 	DrawNightHall();
 
-	const MenuPanel panel = MenuFitPanel(600.0f, 380.0f, 0.5f);
+	const MenuPanel panel = MenuFitPanel(600.0f, 470.0f, 0.5f);
 	MenuSetPanel(panel);
 	ImGui::Begin("##ResultMenu", nullptr,
 		ImGuiWindowFlags_NoDecoration |
@@ -102,7 +107,7 @@ void ResultScene::draw(uint64_t deltatime)
 	if (result.cleared) {
 		MenuDrawCentered("CLEAR", ImVec4(0.40f, 1.00f, 0.50f, 1.0f));
 	}
-	else if (result.reason && result.reason[0] == 'S') {
+	else if (result.reason && (result.reason[0] == 'S' || strcmp(result.reason, reinterpret_cast<const char*>(u8"見つかった")) == 0)) {
 		MenuDrawCentered("SPOTTED", ImVec4(1.00f, 0.35f, 0.30f, 1.0f));
 	}
 	else {
@@ -119,9 +124,26 @@ void ResultScene::draw(uint64_t deltatime)
 	char timeLine[64];
 	sprintf_s(timeLine, "Time : %.2f sec", result.timeSec);
 	MenuDrawCentered(timeLine, ImVec4(0.80f, 0.78f, 0.70f, 1.0f));
+	if (result.cleared) {
+		char gradeLine[64];
+		sprintf_s(gradeLine, "Grade : %c", result.grade);
+		ImVec4 gradeCol(0.55f, 0.75f, 1.0f, 1.0f);
+		if (result.grade == 'S') {
+			gradeCol = ImVec4(0.95f, 0.82f, 0.38f, 1.0f);
+		}
+		else if (result.grade == 'A') {
+			gradeCol = ImVec4(0.40f, 1.00f, 0.50f, 1.0f);
+		}
+		MenuDrawCentered(gradeLine, gradeCol);
+	}
 	char reasonLine[96];
 	sprintf_s(reasonLine, "Reason : %s", result.reason ? result.reason : "-");
 	MenuDrawCentered(reasonLine, ImVec4(0.80f, 0.78f, 0.70f, 1.0f));
+	if (result.lookMiss >= 0.0f) {
+		char missLine[64];
+		sprintf_s(missLine, "Look miss : %.1f", result.lookMiss);
+		MenuDrawCentered(missLine, ImVec4(0.55f, 0.82f, 1.0f, 1.0f));
+	}
 	ImGui::Dummy(ImVec2(0.0f, 16.0f));
 
 	float pulse = 0.72f + 0.28f * (sinf(m_timeSec * 4.0f) * 0.5f + 0.5f);

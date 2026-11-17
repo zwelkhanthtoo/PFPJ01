@@ -14,7 +14,12 @@ public:
 	void SetPlayerPos(const Vector3& pos) {
 		m_playerPos = pos;
 	}
-	void Hear(float x);
+	void Hear(float x, float z, float radius);
+	void Place(float x, float z, float lookX, float lookZ);
+	void Calm();
+	void SetSuspicion(float amount) {
+		m_suspicion = amount;
+	}
 
 	Vector3 getPos() const {
 		return m_srt.pos;
@@ -22,13 +27,21 @@ public:
 	float getFacing() const {
 		return m_facing;
 	}
+	float getYaw() const {
+		return m_yaw;
+	}
 	bool IsAlert() const {
 		return m_mode == Mode::Seek || m_mode == Mode::Look;
 	}
-	bool IsSpotted(const Vector3& playerPos) const;
+	bool WasAlerted() const {
+		return m_wasAlerted;
+	}
+	bool InCone(const Vector3& playerPos, bool crouching) const;
 
 private:
 	void DrawSight();
+	void FaceToward(float x, float z);
+	bool MoveToward(float x, float z, float speed, float dt);
 
 	enum class Mode {
 		Patrol,
@@ -38,11 +51,14 @@ private:
 	};
 
 	float m_facing = 1.0f;
-	float m_patrolMin = 0.0f;
-	float m_patrolMax = 8.5f;
+	float m_yaw = 0.0f;
+	int m_way = 1;
 	float m_pauseSec = 0.0f;
 	float m_lookSec = 0.0f;
 	float m_noiseX = 0.0f;
+	float m_noiseZ = 0.0f;
+	float m_suspicion = 0.0f;
+	bool m_wasAlerted = false;
 	Mode m_mode = Mode::Patrol;
 	Vector3 m_playerPos{};
 

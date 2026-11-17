@@ -28,16 +28,74 @@ private:
 	Camera m_camera;
 	std::unique_ptr<ninja> m_ninja;
 	std::unique_ptr<guard> m_guard;
+	enum Beat {
+		Move,
+		Wood,
+		Crouch,
+		Cover,
+		Tile,
+		Scan,
+		Door,
+	};
+
 	float m_timeSec = 0.0f;
 	float m_camX = -12.0f;
 	float m_camKick = 0.0f;
-	float m_hintSec = 0.0f;
+	Beat m_beat = Beat::Move;
+	int m_beatLoud = 0;
+	int m_beatScan = 0;
+	bool m_beatTile = false;
+	char m_coach[96]{};
 	float m_tileStand = 0.0f;
 	float m_stepCool = 0.0f;
+	float m_suspect = 0.0f;
+	int m_loudSteps = 0;
+	int m_scanCount = 0;
 	bool m_debug = false;
+	struct FloorProp {
+		const char* name = "";
+		const char* mesh = "";
+		float x = 0.0f;
+		float z = 0.0f;
+		float w = 1.0f;
+		float d = 1.0f;
+		bool wood = false;
+	};
+	FloorProp m_props[3]{};
+	int m_selected = 0;
+	char m_editorNote[80]{};
+	char m_lightNote[80]{};
+	bool m_moonTintLive = false;
+	bool m_moonAimLive = false;
+	bool m_lampsLive = false;
+	struct LightTune {
+		bool followAlert = true;
+		float dir[3] = { 0.08f, -0.58f, -0.81f };
+		float intensity = 1.0f;
+		float diffuse[3] = { 1.25f, 1.32f, 1.65f };
+		float ambient[3] = { 0.03f, 0.03f, 0.05f };
+		float lampPos[2][3] = {
+			{ -12.0f, 3.80f, 4.02f },
+			{ 12.0f, 3.80f, 4.02f },
+		};
+		float lampIntensity[2] = { 1.8f, 1.8f };
+		float lampColor[2][3] = {
+			{ 1.00f, 0.70f, 0.30f },
+			{ 1.00f, 0.70f, 0.30f },
+		};
+		float lampRange[2] = { 12.0f, 12.0f };
+		bool shoji = true;
+	};
+	LightTune m_light{};
+	Vector3 m_freePos{ -12.0f, 8.3f, -26.5f };
+	float m_freeYaw = 0.0f;
+	float m_freePitch = -0.28f;
+	int m_grab = -1;
 	bool m_noisy = false;
 	bool m_hidden = false;
 	bool m_tileFired = false;
+	bool m_tileEver = false;
+	bool m_alerted = false;
 	PauseMenu m_pause;
 	StepRing m_rings[5]{};
 	WorldScanParams m_scan{};
@@ -47,15 +105,40 @@ private:
 	bool m_scanLive = false;
 
 	void CheckFinish();
+	void BeginBeat(Beat beat);
+	void UpdateBeat();
+	void RewindBeat(const char* coach);
+	void ClampBeat();
+	bool GuardHears() const;
+	bool TouchesGuard() const;
+	const char* BeatText() const;
+	float BeatCap() const;
+	Vector3 BeatStart() const;
 	void ResolveSolid();
 	void UpdateNoise(float dt);
 	void UpdateScan(float dt);
 	void TryCastScan();
 	void SpawnStep(float x, float z);
 	void DrawSet();
+	void DrawWindowLight();
 	void DrawScan();
+	void DrawScanReveal();
 	void DrawHud();
+	void DrawLightDebug();
+	void ApplyLightDebug(float alert01, float noise01);
+	void ResetFloorProps();
+	bool LoadFloorProps();
+	void SaveFloorProps();
+	void ResetLights();
+	bool LoadLights();
+	void SaveLights();
+	void ApplyRoomLamps();
+	void UpdateFreeCamera(float dt);
+	void UpdateLightGrab();
+	void DrawLightMarkers();
+	void UpdateSuspicion(float dt);
 	bool OverlapPlayer(float x, float y, float z, float w, float h, float d) const;
+	bool SightBlocked(const Vector3& from, const Vector3& to) const;
 
 };
 

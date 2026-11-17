@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<title>SHIKAKU 作品概要解説資料</title>
+<style>
+  @page { size: A4 portrait; margin: 14mm 16mm 16mm; }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    color: #1c1a16;
+    font-family: "Yu Gothic", "YuGothic", "Meiryo", sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.65;
+  }
+  h1 {
+    font-size: 22pt;
+    letter-spacing: 0.14em;
+    margin: 0;
+    line-height: 1.1;
+  }
+  h2 {
+    font-size: 13pt;
+    margin: 7mm 0 2.5mm;
+    padding-bottom: 1.2mm;
+    border-bottom: 1.5px solid #1c1a16;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 11pt;
+    margin: 3.5mm 0 1mm;
+    page-break-after: avoid;
+  }
+  p { margin: 0 0 2.2mm; }
+  .kicker {
+    letter-spacing: 0.22em;
+    font-size: 9pt;
+    color: #8a5a12;
+    margin-bottom: 2mm;
+  }
+  .sub {
+    margin-top: 2mm;
+    color: #3d3a34;
+  }
+  .meta {
+    margin-top: 4mm;
+    display: grid;
+    grid-template-columns: 28mm 1fr;
+    gap: 1mm 4mm;
+    font-size: 10pt;
+  }
+  .meta b { font-weight: 700; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 2mm 0 3mm;
+    page-break-inside: avoid;
+  }
+  th, td {
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid #ddd6c8;
+    padding: 1.6mm 2.5mm;
+  }
+  th {
+    width: 32%;
+    background: #f6f1e6;
+    font-weight: 700;
+  }
+  ul { margin: 1mm 0 2mm; padding-left: 5mm; }
+  li { margin: 0.6mm 0; }
+  .note {
+    font-size: 9.5pt;
+    color: #5c564c;
+  }
+  .foot {
+    margin-top: 8mm;
+    font-size: 9pt;
+    color: #6e675c;
+    letter-spacing: 0.06em;
+  }
+</style>
+</head>
+<body>
+
+<p class="kicker">GM31　No.9　就職作品プロトタイプ　／　作品概要解説資料</p>
+<h1>SHIKAKU</h1>
+<p class="sub">死角　—　2.5Dステルス忍者アクション</p>
+<div class="meta">
+  <b>氏名</b><span>ズェカントゥー（AT13B607　／　13）</span>
+  <b>提出日</b><span>2026年11月16日</span>
+  <b>完成目標</b><span>2027年1月末</span>
+  <b>現状</b><span>道場プロトタイプは Title から Result まで遊べる</span>
+</div>
+
+<h2>1. 志望方向</h2>
+<p>志望職種は<strong>ゲームプログラマー</strong>。担当したい範囲は、ゲームプレイのルール実装と、それを載せるエンジン側（シーン管理、当たり判定、描画のつなぎ）である。</p>
+<p>本作品は授業の DirectX 11 ひな形を土台に、ステルスのルールを自作している。エンジンを使うだけでなく、視界・音・隠れ・シーン切替を自分のコードで閉じられることを示す。企画の説明より、動くルールそのものをアピールにする。</p>
+
+<h2>2. プラットフォーム</h2>
+<table>
+  <tr><th>プラットフォーム</th><td>Windows PC（64bit、Windows 10 / 11）</td></tr>
+  <tr><th>描画</th><td>DirectX 11。言語は C++。補助に DirectXTK、DirectXMath、Dear ImGui、Assimp</td></tr>
+  <tr><th>操作</th><td>キーボード。移動は WASD または矢印、しゃがみは Shift、決定は Enter、一時停止は Esc</td></tr>
+  <tr><th>視点</th><td>横から見るサイドカメラ。3Dで描き、行動は床の平面上</td></tr>
+  <tr><th>プレイ時間</th><td>現行の道場は1ラウンド数十秒から数分。完成形は道場から本丸まで約15〜25分を想定</td></tr>
+</table>
+<p class="note">配布用の実行ファイルは、shader フォルダと同じ場所から起動する。単体の exe だけを移すとシェーダーが読めず起動できない。</p>
+
+<h2>3. アピールポイント</h2>
+<p>プレイヤーは忍者となり、番兵に見つからず扉まで届く。<strong>倒すことより、見られないこと</strong>が目的。タイトル「死角」は、視界の外に立つことが勝ち筋である、という意味をそのまま名前にした。</p>
+<ul>
+  <li><strong>ルールが画面に出る。</strong>番兵の視界、床の音、隠れは、色と表示で読める。見えない当たり判定だけで失敗させない。</li>
+  <li><strong>建築がギミックになる。</strong>うぐいす張りの木床は走ると鳴る。しゃがみ歩きなら鳴らない。瓦は立ち続けると一度だけ音を出す。同じ道場でも、急ぐルートと静かなルートが分かれる。</li>
+  <li><strong>一周が閉じている。</strong>Title から道場、CLEAR / SPOTTED / 接触失敗、Retry まで落ちずに戻れる。プロトタイプの時点で「ゲーム」として見せられる。</li>
+  <li><strong>自作の積み増しが見える。</strong>授業ひな形の上に、シーンの安全な切替、番兵の巡回と音への反応、疑いゲージ、柱とカバーによる視線の遮蔽、警戒で色が変わる月明かり、道場用の GLB メッシュ接続を足している。</li>
+</ul>
+
+<h2>4. 完成形（1月末）の説明</h2>
+<p>1月末の完成形は、道場でルールを覚え、城を抜け、将軍のもとへ届く短編ステルスである。道場は教程、城は本番、将軍は締めの一戦、という三幕にする。</p>
+<table>
+  <tr><th>I　道場</th><td>今のプロトタイプの延長。木床、瓦、隠れ、番兵一人で「走ると聞こえる」「陰に入ると見えない」を教える。</td></tr>
+  <tr><th>II　城</th><td>番兵を増やし、床と瓦を罠として配置する。視線は壁と柱で遮る。近道はうるさく、安全な道は時間がかかる。</td></tr>
+  <tr><th>III　将軍</th><td>到達が目的の締め。雑兵を倒しすぎると将軍が強くなる、という「殺しすぎ」の罰を置き、ステルスの意味を最後まで残す。</td></tr>
+</table>
+<p>見た目は金と藍の夜の館。クリアは灯籠の金、失敗は赤、で同じ場所の意味を変える。音（足音、床、発見）と、忍者・番兵のアニメーションを足し、直方体と仮メッシュを本モデルへ寄せる。操作は現行のキーボードのまま増やす。</p>
+<p>11月後半は道場の一周を提出用に安定させる。12月に城と複数番兵。1月に将軍、効果音、UIの仕上げ、起動確認と不具合の洗い出し、という順で1月末に届ける。</p>
+
+<h2>5. 現時点での進捗度</h2>
+<p>2026年11月16日時点で、<strong>道場のプロトタイプは遊べる</strong>。1月末の完成形（三幕・音・仕上げ）に対する進捗は、<strong>おおよそ4割</strong>と見ている。土台のルールは動いており、本番の城と将軍、音、パッケージが残っている。</p>
+<table>
+  <tr><th>項目</th><td>状態</td></tr>
+  <tr><th>Title → 道場 → Result</th><td>実装済み。一時停止、Credits、Retry あり。クリア時は時間と評価、失敗時は理由（Spotted / Touched the guard）を出す。</td></tr>
+  <tr><th>移動としゃがみ</th><td>実装済み。しゃがみは速度が落ち、背が低くなり、木床が鳴りにくい。</td></tr>
+  <tr><th>番兵</th><td>実装済み。区間の往復、音を聞くとそちらへ向かう、前方の視界。見つかり続けると疑いが溜まり、満タンで失敗。</td></tr>
+  <tr><th>視線の遮蔽</th><td>道場の柱とカバーで実装済み。壁の多い城向けのレベル設計は未着手。</td></tr>
+  <tr><th>うぐいす張り・瓦・音の輪</th><td>実装済み。走った床は色とカメラの揺れで返す。</td></tr>
+  <tr><th>月明かりと警戒の色</th><td>実装済み。警戒と騒音で光が熱を帯びる。</td></tr>
+  <tr><th>道場メッシュ</th><td>一部接続済み（忍者、番兵、木床、瓦、扉の GLB）。アニメーションと城の本モデルは未実装。</td></tr>
+  <tr><th>城・複数番兵・将軍</th><td>未実装。完成形の本番部分。</td></tr>
+  <tr><th>効果音・BGM</th><td>未実装。</td></tr>
+  <tr><th>技術試作</th><td>Deaf Lane、World Scan、Backrooms、Bloom は描画と別ルールの実験。1月末の本編には入れない。</td></tr>
+</table>
+<p class="note">動画で見せる本線は Title の Start から道場である。F1 のデバッグ表示は提出プレイでは使わない。</p>
+
+<p class="foot">SHIKAKU（死角）　／　Windows　／　C++　／　DirectX 11　／　個人制作　／　GM31 No.9</p>
+
+</body>
+</html>

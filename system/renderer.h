@@ -90,6 +90,14 @@ struct LIGHT
     Color Ambient;         ///< ???????F
 };
 
+struct ROOM_LAMPS
+{
+    float posIntensity[2][4];
+    float colorRange[2][4];
+    float shojiShadow;
+    float pad[3];
+};
+
 /**
  * @struct SUBSET
  * @brief ???b?V????T?u?Z?b?g?i?}?e???A?????j??????????\????
@@ -150,6 +158,15 @@ private:
     static ComPtr<ID3D11Buffer> m_ProjectionBuffer;
     static ComPtr<ID3D11Buffer> m_MaterialBuffer;
     static ComPtr<ID3D11Buffer> m_LightBuffer;
+    static ComPtr<ID3D11Buffer> m_RoomLampBuffer;
+    static ROOM_LAMPS m_RoomLamps;
+    static ComPtr<ID3D11Buffer> m_LightViewProjBuffer;
+    static ComPtr<ID3D11Texture2D> m_WindowLightTex;
+    static ComPtr<ID3D11RenderTargetView> m_WindowLightRTV;
+    static ComPtr<ID3D11ShaderResourceView> m_WindowLightSRV;
+    static ComPtr<ID3D11Texture2D> m_WindowLightDepth;
+    static ComPtr<ID3D11DepthStencilView> m_WindowLightDSV;
+    static ComPtr<ID3D11SamplerState> m_WindowLightSampler;
 
     static ComPtr<ID3D11DepthStencilState> m_DepthStateEnable;
     static ComPtr<ID3D11DepthStencilState> m_DepthStateDisable;
@@ -184,6 +201,10 @@ public:
     static void SetProjectionMatrix(Matrix4x4* ProjectionMatrix);
     static void SetMaterial(MATERIAL Material);
     static void SetLight(LIGHT Light);
+    static void SetRoomLamps(const ROOM_LAMPS& lamps);
+    static void SetShojiShadow(float enabled);
+    static void BeginWindowLightPass(const Matrix4x4& view, const Matrix4x4& proj);
+    static void EndWindowLightPass();
     static ID3D11Device* GetDevice(void) { return m_Device.Get(); }
     static ID3D11DeviceContext* GetDeviceContext(void) { return m_DeviceContext.Get(); }
     static ID3D11RenderTargetView* GetRenderTargetView() { return m_RenderTargetView.Get(); }

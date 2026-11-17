@@ -11,7 +11,7 @@
 // Constant Values.
 //-----------------------------------------------------------------------------
 constexpr auto ClassName = TEXT("Shusaku");
-constexpr auto WindowName = TEXT("Shusaku");
+constexpr auto WindowName = TEXT("SHIKAKU");
 
 //-----------------------------------------------------------------------------
 // Class Static

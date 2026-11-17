@@ -2,20 +2,20 @@
 
 #include	<d3d11.h>
 #include	<string>
-#include	<wrl/client.h>							// ComPtr‚Ì’è‹`‚ğŠÜ‚Şƒwƒbƒ_ƒtƒ@ƒCƒ‹
+#include	<wrl/client.h>							// ComPtrï¿½Ì’ï¿½`ï¿½ï¿½ï¿½Ü‚Şƒwï¿½bï¿½_ï¿½tï¿½@ï¿½Cï¿½ï¿½
 #include	<filesystem>
 #include	"NonCopyable.h"
 
 using Microsoft::WRL::ComPtr;
 
-// ƒeƒNƒXƒ`ƒƒ‚ğˆµ‚¤ƒNƒ‰ƒX
+// ï¿½eï¿½Nï¿½Xï¿½`ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Nï¿½ï¿½ï¿½X
 class CTexture : NonCopyable
 {
-	std::string m_texname{};						// ƒtƒ@ƒCƒ‹–¼
-	ComPtr<ID3D11ShaderResourceView> m_srv{};		// ƒVƒF[ƒ_[ƒŠƒ\[ƒXƒrƒ…[
+	std::string m_texname{};						// ï¿½tï¿½@ï¿½Cï¿½ï¿½ï¿½ï¿½
+	ComPtr<ID3D11ShaderResourceView> m_srv{};		// ï¿½Vï¿½Fï¿½[ï¿½_ï¿½[ï¿½ï¿½ï¿½\ï¿½[ï¿½Xï¿½rï¿½ï¿½ï¿½[
 
-	int m_width{};									// •
-	int m_height{};									// ‚‚³
+	int m_width{};									// ï¿½ï¿½
+	int m_height{};									// ï¿½ï¿½ï¿½ï¿½
 	int m_bpp{};									// BPP
 public:
 	bool Load(const std::string& filename);

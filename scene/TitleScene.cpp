@@ -1,4 +1,5 @@
 #include	"TitleScene.h"
+#include	"LaneDemo.h"
 #include	"NightHall.h"
 #include	"NightLight.h"
 #include	"MenuUi.h"
@@ -16,6 +17,8 @@
 namespace {
 	const char* kMenu[] = {
 		"Start",
+		"Deaf Lane",
+		"Demos",
 		"World Scan",
 		"Backrooms",
 		"Bloom",
@@ -23,7 +26,7 @@ namespace {
 		"Credits",
 		"Exit",
 	};
-	constexpr int kMenuCount = 7;
+	constexpr int kMenuCount = 9;
 
 	void ConfirmMenu(int select)
 	{
@@ -31,21 +34,28 @@ namespace {
 			SceneManager::Request("DojoScene");
 		}
 		else if (select == 1) {
-			SceneManager::Request("WorldScanScene");
+			LaneDemoSelect::Set(LaneDemo::None);
+			SceneManager::Request("LaneScene");
 		}
 		else if (select == 2) {
-			SceneManager::Request("BackroomsScene");
+			SceneManager::Request("DemoSelectScene");
 		}
 		else if (select == 3) {
-			SceneManager::Request("SceneBloom");
+			SceneManager::Request("WorldScanScene");
 		}
 		else if (select == 4) {
-			SceneManager::Request("OptionsScene");
+			SceneManager::Request("BackroomsScene");
 		}
 		else if (select == 5) {
-			SceneManager::Request("CreditScene");
+			SceneManager::Request("SceneBloom");
 		}
 		else if (select == 6) {
+			SceneManager::Request("OptionsScene");
+		}
+		else if (select == 7) {
+			SceneManager::Request("CreditScene");
+		}
+		else if (select == 8) {
 			PostQuitMessage(0);
 		}
 	}
@@ -96,7 +106,7 @@ void TitleScene::draw(uint64_t deltatime)
 	DrawNightHall();
 	DrawNightHallTitle();
 
-	const MenuPanel panel = MenuFitPanel(640.0f, 560.0f, 0.52f);
+	const MenuPanel panel = MenuFitPanel(640.0f, 700.0f, 0.48f);
 	MenuSetPanel(panel);
 	ImGui::Begin("##TitleMenu", nullptr,
 		ImGuiWindowFlags_NoDecoration |
@@ -107,7 +117,7 @@ void TitleScene::draw(uint64_t deltatime)
 	if (ImFont* titleFont = DebugUI::GetTitleFont()) {
 		ImGui::PushFont(titleFont);
 	}
-	MenuDrawCentered("SHUSAKU", ImVec4(0.95f, 0.82f, 0.38f, 1.0f));
+	MenuDrawCentered("SHIKAKU", ImVec4(0.95f, 0.82f, 0.38f, 1.0f));
 	if (DebugUI::GetTitleFont()) {
 		ImGui::PopFont();
 	}

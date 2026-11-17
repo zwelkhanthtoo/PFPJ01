@@ -168,6 +168,10 @@
     <ClInclude Include="scene\WallScene.h" />
     <ClInclude Include="scene\WorldScanScene.h" />
     <ClInclude Include="scene\BackroomsScene.h" />
+    <ClInclude Include="scene\LaneScene.h" />
+    <ClInclude Include="scene\PlayerMesh.h" />
+    <ClInclude Include="scene\LaneDemo.h" />
+    <ClInclude Include="scene\DemoSelectScene.h" />
     <ClInclude Include="scene\SceneBloom.h" />
     <ClInclude Include="system\GameSettings.h" />
     <ClInclude Include="system\AimOrientation.h" />
@@ -254,6 +258,8 @@
     <ClCompile Include="scene\WallScene.cpp" />
     <ClCompile Include="scene\WorldScanScene.cpp" />
     <ClCompile Include="scene\BackroomsScene.cpp" />
+    <ClCompile Include="scene\LaneScene.cpp" />
+    <ClCompile Include="scene\DemoSelectScene.cpp" />
     <ClCompile Include="scene\SceneBloom.cpp" />
     <ClCompile Include="system\AssimpPerse.cpp" />
     <ClCompile Include="system\BoneCombMatrix.cpp" />

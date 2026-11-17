@@ -90,6 +90,18 @@
     <ClInclude Include="scene\BackroomsScene.h">
       <Filter>ソース ファイル\scene</Filter>
     </ClInclude>
+    <ClInclude Include="scene\LaneScene.h">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\PlayerMesh.h">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\LaneDemo.h">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\DemoSelectScene.h">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClInclude>
     <ClInclude Include="scene\SceneBloom.h">
       <Filter>ソース ファイル\scene</Filter>
     </ClInclude>
@@ -345,6 +357,12 @@
       <Filter>ソース ファイル\fx</Filter>
     </ClCompile>
     <ClCompile Include="scene\BackroomsScene.cpp">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\LaneScene.cpp">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\DemoSelectScene.cpp">
       <Filter>ソース ファイル\scene</Filter>
     </ClCompile>
     <ClCompile Include="scene\SceneBloom.cpp">

@@ -26,9 +26,13 @@ public:
 	float getWidth() const {
 		return 0.8f;
 	}
+	float getYaw() const {
+		return m_yaw;
+	}
 
 private:
 	bool m_moving = false;
 	bool m_crouch = false;
+	float m_yaw = 1.5707963f;
 
 };
