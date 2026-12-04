@@ -17,6 +17,7 @@
 namespace {
 	const char* kMenu[] = {
 		"Start",
+		"Shadows",
 		"Deaf Lane",
 		"Demos",
 		"World Scan",
@@ -26,7 +27,7 @@ namespace {
 		"Credits",
 		"Exit",
 	};
-	constexpr int kMenuCount = 9;
+	constexpr int kMenuCount = 10;
 
 	void ConfirmMenu(int select)
 	{
@@ -34,28 +35,31 @@ namespace {
 			SceneManager::Request("DojoScene");
 		}
 		else if (select == 1) {
+			SceneManager::Request("ShadowScene");
+		}
+		else if (select == 2) {
 			LaneDemoSelect::Set(LaneDemo::None);
 			SceneManager::Request("LaneScene");
 		}
-		else if (select == 2) {
+		else if (select == 3) {
 			SceneManager::Request("DemoSelectScene");
 		}
-		else if (select == 3) {
+		else if (select == 4) {
 			SceneManager::Request("WorldScanScene");
 		}
-		else if (select == 4) {
+		else if (select == 5) {
 			SceneManager::Request("BackroomsScene");
 		}
-		else if (select == 5) {
+		else if (select == 6) {
 			SceneManager::Request("SceneBloom");
 		}
-		else if (select == 6) {
+		else if (select == 7) {
 			SceneManager::Request("OptionsScene");
 		}
-		else if (select == 7) {
+		else if (select == 8) {
 			SceneManager::Request("CreditScene");
 		}
-		else if (select == 8) {
+		else if (select == 9) {
 			PostQuitMessage(0);
 		}
 	}
@@ -64,7 +68,7 @@ namespace {
 void TitleScene::init() 
 {
 	m_select = 0;
-	m_timeSec = 0.0f;
+	m_timeSec = NightHallClock();
 	BoxDrawerInit();
 	m_camera.SetUP(Vector3(0.0f, 1.0f, 0.0f));
 	m_camera.Init();
@@ -79,6 +83,7 @@ void TitleScene::update(uint64_t deltatime)
 		dt = 0.05f;
 	}
 	m_timeSec += dt;
+	NightHallClock() = m_timeSec;
 
 	float drift = sinf(m_timeSec * 0.12f) * 5.0f;
 	m_camera.SetPosition(Vector3(drift, 8.5f, -34.0f));
@@ -106,7 +111,7 @@ void TitleScene::draw(uint64_t deltatime)
 	DrawNightHall();
 	DrawNightHallTitle();
 
-	const MenuPanel panel = MenuFitPanel(640.0f, 700.0f, 0.48f);
+	const MenuPanel panel = MenuFitPanel(640.0f, 780.0f, 0.48f);
 	MenuSetPanel(panel);
 	ImGui::Begin("##TitleMenu", nullptr,
 		ImGuiWindowFlags_NoDecoration |

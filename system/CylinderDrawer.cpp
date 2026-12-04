@@ -6,6 +6,7 @@
 #include	"CSphereMesh.h"
 #include	"CCylinderMesh.h"
 #include	"CShader.h"
+#include	"CTexture.h"
 #include	"transform.h"
 
 
@@ -13,8 +14,16 @@ static CCylinderMesh g_mesh;
 static CMeshRenderer g_renderer;
 static CMaterial g_material;
 static CShader g_shader;
+static CTexture* g_surface = nullptr;
+static float g_repeat = 1.0f;
 
-void CylinderDrawerDraw(float radius, float hieght, Color col, float posx, float posy, float posz);
+void CylinderDrawerBindSurface(CTexture* texture, float repeat)
+{
+	g_surface = texture;
+	g_repeat = repeat;
+}
+
+void CylinderDrawerDraw(float radius, float hieght, Color col, float posx, float posy, float posz, bool bindInternalShader);
 
 void CylinderDrawerInit()
 {
@@ -43,7 +52,7 @@ void CylinderDrawerInit()
 
 }
 
-void CylinderDrawerDraw(float radius, float height,Color col, float posx, float posy, float posz)
+void CylinderDrawerDraw(float radius, float height,Color col, float posx, float posy, float posz, bool bindInternalShader)
 {
 	Matrix4x4 mtx = Matrix4x4::CreateScale(radius,height,radius);
 
@@ -53,10 +62,17 @@ void CylinderDrawerDraw(float radius, float height,Color col, float posx, float 
 
 	Renderer::SetWorldMatrix(&mtx);
 	g_material.SetDiffuse(col);
+	g_material.SetAmbient(col);
+	g_material.SetTextureRepeat(g_surface ? TRUE : FALSE, g_repeat);
 	g_material.Update();
 
 	g_material.SetGPU();
-	g_shader.SetGPU();
+	if (g_surface) {
+		g_surface->SetGPU();
+	}
+	if (bindInternalShader) {
+		g_shader.SetGPU();
+	}
 	g_renderer.Draw();
 }
 

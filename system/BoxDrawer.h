@@ -2,7 +2,10 @@
 #include "CommonTypes.h"
 #include "transform.h"
 
+class CTexture;
+
 void BoxDrawerInit();
+void BoxDrawerBindSurface(CTexture* texture, float repeat);
 void BoxDrawerDraw(
 	float width, float height, float depth,
 	Color col, float posx, float posy, float posz,

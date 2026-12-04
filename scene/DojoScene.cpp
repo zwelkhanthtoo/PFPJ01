@@ -91,8 +91,6 @@ namespace {
 	constexpr float kNinjaFoot = 0.60f;
 	constexpr float kMonkScale = 59.57f;
 	constexpr float kMonkFoot = 0.86f;
-	constexpr float kFloorThick = 19.8f;
-	constexpr float kFloorLift = 0.10f;
 
 	void LoadDojoMesh(const char* id, const char* file)
 	{
@@ -127,6 +125,41 @@ namespace {
 		renderer->Draw();
 		if (!shaderOverride) {
 			Renderer::DisableCulling(true);
+		}
+	}
+
+	// Mesh is authored around 4cm x 4cm. Node scale in the glb is not applied on load.
+	constexpr float kFloorSpanXZ = 0.04f;
+	constexpr float kFloorTop = 0.00105f;
+	constexpr float kFloorSpanY = 0.00605f;
+	constexpr float kHallFloorW = 48.0f;
+	constexpr float kHallFloorD = 10.0f;
+	constexpr float kHallFloorX = 0.0f;
+	constexpr float kHallFloorZ = 0.5f;
+	constexpr float kHallFloorH = 0.4f;
+	constexpr int kFloorTilesX = 12;
+	constexpr int kFloorTilesZ = 3;
+
+	void DrawDojoFloor()
+	{
+		float tileW = kHallFloorW / static_cast<float>(kFloorTilesX);
+		float tileD = kHallFloorD / static_cast<float>(kFloorTilesZ);
+		float sx = tileW / kFloorSpanXZ;
+		float sz = tileD / kFloorSpanXZ;
+		float sy = kHallFloorH / kFloorSpanY;
+		float y = -kFloorTop * sy;
+		float x0 = kHallFloorX - kHallFloorW * 0.5f + tileW * 0.5f;
+		float z0 = kHallFloorZ - kHallFloorD * 0.5f + tileD * 0.5f;
+		for (int iz = 0; iz < kFloorTilesZ; ++iz) {
+			for (int ix = 0; ix < kFloorTilesX; ++ix) {
+				DrawDojoMesh(
+					"dojo_wood",
+					x0 + ix * tileW,
+					y,
+					z0 + iz * tileD,
+					sx, sy, sz,
+					0.0f);
+			}
 		}
 	}
 
@@ -336,7 +369,7 @@ void DojoScene::SpawnStep(float x, float z)
 
 bool DojoScene::GuardHears() const
 {
-	return m_beat >= Beat::Tile;
+	return m_beat == Beat::Wood || m_beat >= Beat::Scan;
 }
 
 float DojoScene::BeatCap() const
@@ -345,9 +378,9 @@ float DojoScene::BeatCap() const
 	case Beat::Move: return -11.2f;
 	case Beat::Wood: return -2.0f;
 	case Beat::Crouch: return 3.0f;
-	case Beat::Cover: return 5.6f;
-	case Beat::Tile: return 10.0f;
-	case Beat::Scan: return 10.5f;
+	case Beat::Cover: return 7.3f;
+	case Beat::Tile: return 9.0f;
+	case Beat::Scan: return 9.0f;
 	default: return 30.0f;
 	}
 }
@@ -359,8 +392,8 @@ Vector3 DojoScene::BeatStart() const
 	case Beat::Wood: return Vector3(-11.5f, 0.9f, -0.4f);
 	case Beat::Crouch: return Vector3(-2.0f, 0.9f, -0.4f);
 	case Beat::Cover: return Vector3(1.2f, 0.9f, -0.4f);
-	case Beat::Tile: return Vector3(2.6f, 0.9f, 4.0f);
-	case Beat::Scan: return Vector3(9.2f, 0.9f, 3.6f);
+	case Beat::Tile: return Vector3(5.0f, 0.9f, 1.2f);
+	case Beat::Scan: return Vector3(5.2f, 0.9f, 1.2f);
 	default: return Vector3(10.2f, 0.9f, -0.4f);
 	}
 }
@@ -369,7 +402,7 @@ const char* DojoScene::BeatText() const
 {
 	switch (m_beat) {
 	case Beat::Move: return J(u8"A/D か矢印。印まで歩け。");
-	case Beat::Wood: return J(u8"歩くと床が鳴る。Shift を押すか、よけて通れ。");
+	case Beat::Wood: return J(u8"歩くと床が鳴る。番人は振り向いて捕らえる。Shift か、よけて通れ。");
 	case Beat::Crouch: return J(u8"光の中へ入り、Shift を押せ。近くなら気づかれない。");
 	case Beat::Cover: return J(u8"水色の印に立て。屏風が目隠しになる。");
 	case Beat::Tile: return J(u8"薄い床は立つと鳴る。乗って、すぐ下りろ。");
@@ -378,10 +411,32 @@ const char* DojoScene::BeatText() const
 	}
 }
 
+void DojoScene::SendGuardToPost()
+{
+	if (!m_guard) {
+		return;
+	}
+	switch (m_beat) {
+	case Beat::Wood:
+		m_guard->GoTo(-1.2f, 1.7f, 12.0f, 1.7f);
+		break;
+	case Beat::Crouch:
+		m_guard->GoTo(0.6f, 1.7f, 2.2f, 1.7f);
+		break;
+	case Beat::Cover:
+		m_guard->Place(5.0f, 4.45f, 5.0f, 2.0f);
+		break;
+	default:
+		break;
+	}
+}
+
 void DojoScene::BeginBeat(Beat beat)
 {
 	m_beat = beat;
 	m_coach[0] = '\0';
+	m_seenTurn = false;
+	m_seenHold = -1.0f;
 	m_suspect = 0.0f;
 	m_hidden = false;
 	m_noisy = false;
@@ -399,23 +454,21 @@ void DojoScene::BeginBeat(Beat beat)
 			m_guard->SetSuspicion(0.0f);
 		}
 	}
-	else if (m_guard && beat == Beat::Crouch) {
-		m_guard->init();
-	}
-	else if (m_guard && beat == Beat::Cover) {
-		m_guard->init();
-		m_guard->Place(5.0f, 4.45f, 5.0f, 2.0f);
+	else if (m_guard && (beat == Beat::Wood || beat == Beat::Crouch || beat == Beat::Cover)) {
+		SendGuardToPost();
 	}
 	else if (beat == Beat::Tile) {
 		m_tileEver = false;
 		m_tileFired = false;
 		m_tileStand = 0.0f;
 		if (m_guard) {
-			m_guard->init();
+			m_guard->Place(0.6f, 3.45f, -2.0f, 3.45f);
 		}
 	}
-	else if (m_guard && beat == Beat::Scan) {
-		m_guard->init();
+	else if (beat == Beat::Scan) {
+		if (m_guard) {
+			m_guard->Place(8.4f, 3.45f, 8.4f, 1.2f);
+		}
 	}
 	m_beatLoud = m_loudSteps;
 	m_beatScan = m_scanCount;
@@ -439,14 +492,12 @@ void DojoScene::RewindBeat(const char* coach)
 	m_hidden = false;
 	m_scanLive = false;
 	m_scanAge = -1.0f;
+	m_seenTurn = false;
+	m_seenHold = -1.0f;
 	if (m_guard) {
 		m_guard->SetSuspicion(0.0f);
-		if (m_beat == Beat::Cover) {
-			m_guard->init();
-			m_guard->Place(5.0f, 4.45f, 5.0f, 2.0f);
-		}
-		else if (m_beat >= Beat::Crouch) {
-			m_guard->init();
+		if (m_beat == Beat::Wood || m_beat == Beat::Crouch || m_beat == Beat::Cover) {
+			SendGuardToPost();
 		}
 	}
 	if (m_ninja) {
@@ -483,18 +534,73 @@ bool DojoScene::TouchesGuard() const
 	return GM31::GE::Collision::CollisionAABB(playerBox, guardBox);
 }
 
-void DojoScene::UpdateBeat()
+bool DojoScene::SeenNow() const
 {
-	if (!m_ninja || m_beat == Beat::Door) {
+	if (!m_guard || !m_ninja || m_beat < Beat::Crouch) {
+		return false;
+	}
+	Vector3 pos = m_ninja->getPos();
+	if (!m_guard->InCone(pos, m_ninja->isCrouching())) {
+		return false;
+	}
+	return !SightBlocked(m_guard->getPos(), pos);
+}
+
+bool DojoScene::PlaySeen(float dt)
+{
+	Vector3 pos = m_ninja->getPos();
+	m_seenTurn = true;
+	bool facing = m_guard->TurnToward(pos.x, pos.z, dt);
+	if (!facing) {
+		snprintf(m_coach, sizeof(m_coach), "%s", J(u8"番人が振り向いている。"));
+		if (m_beat != Beat::Door) {
+			ClampBeat();
+		}
+		return true;
+	}
+	if (m_seenHold < 0.0f) {
+		m_seenHold = 0.55f;
+		m_suspect = 1.0f;
+		m_guard->SetSuspicion(1.0f);
+		m_camKick = 1.35f;
+	}
+	m_seenHold -= dt;
+	if (m_seenHold > 0.0f) {
+		snprintf(m_coach, sizeof(m_coach), "%s", J(u8"見られた。"));
+		if (m_beat != Beat::Door) {
+			ClampBeat();
+		}
+		return true;
+	}
+	if (m_beat != Beat::Door) {
+		RewindBeat(J(u8"番人に捕まった。"));
+	}
+	return true;
+}
+
+void DojoScene::UpdateBeat(float dt)
+{
+	if (!m_ninja) {
+		return;
+	}
+
+	if (m_beat == Beat::Tile && m_tileEver && !m_tileFired) {
+		BeginBeat(Beat::Scan);
+		return;
+	}
+
+	bool woodHeard = m_beat == Beat::Wood && m_guard && m_guard->WasAlerted();
+	if (m_beat != Beat::Tile && (m_seenTurn || woodHeard || SeenNow())) {
+		PlaySeen(dt);
+		return;
+	}
+
+	if (m_beat == Beat::Door) {
 		return;
 	}
 
 	Vector3 pos = m_ninja->getPos();
-	if (m_beat >= Beat::Crouch && m_suspect >= 1.0f) {
-		RewindBeat(J(u8"見られた。もう一度。"));
-		return;
-	}
-	if (m_beat >= Beat::Crouch && TouchesGuard()) {
+	if (m_beat >= Beat::Crouch && m_beat != Beat::Tile && TouchesGuard()) {
 		RewindBeat(J(u8"番人に近すぎる。"));
 		return;
 	}
@@ -507,10 +613,6 @@ void DojoScene::UpdateBeat()
 		}
 		break;
 	case Beat::Wood:
-		if (m_loudSteps > m_beatLoud) {
-			RewindBeat(J(u8"床が鳴った。Shift を押すか、よけて通れ。"));
-			return;
-		}
 		if (pos.x >= -2.0f) {
 			BeginBeat(Beat::Crouch);
 			return;
@@ -530,12 +632,6 @@ void DojoScene::UpdateBeat()
 			return;
 		}
 		break;
-	case Beat::Tile:
-		if (m_tileEver && !m_tileFired) {
-			BeginBeat(Beat::Scan);
-			return;
-		}
-		break;
 	case Beat::Scan:
 		if (m_scanCount > m_beatScan && m_scanAge > 0.6f) {
 			BeginBeat(Beat::Door);
@@ -550,7 +646,7 @@ void DojoScene::UpdateBeat()
 
 void DojoScene::CheckFinish() 
 {
-	if (!m_ninja || !m_guard) {
+	if (!m_ninja || !m_guard || (m_seenTurn && m_seenHold > 0.0f)) {
 		return;
 	}
 
@@ -828,17 +924,11 @@ void DojoScene::DrawScanReveal()
 
 	Color mark(0.25f * fade, 0.95f * fade, 1.0f * fade, 1.0f);
 	Color glow(0.05f * fade, 0.35f * fade, 0.45f * fade, 1.0f);
-	Color tile(1.0f * fade, 0.72f * fade, 0.2f * fade, 1.0f);
 	for (int i = 0; i < kPropCount; ++i) {
 		if (!Inside(m_props[i].x, m_props[i].z)) {
 			continue;
 		}
-		if (m_props[i].wood) {
-			BoxDrawerDraw(m_props[i].w + 0.2f, 0.06f, m_props[i].d + 0.2f, mark, m_props[i].x, 0.16f, m_props[i].z, glow);
-		}
-		else {
-			BoxDrawerDraw(m_props[i].w + 0.25f, 0.08f, m_props[i].d + 0.25f, tile, m_props[i].x, 0.18f, m_props[i].z, glow);
-		}
+		BoxDrawerDraw(m_props[i].w + 0.2f, 0.06f, m_props[i].d + 0.2f, mark, m_props[i].x, 0.16f, m_props[i].z, glow);
 	}
 	if (m_guard && Inside(m_guard->getPos().x, m_guard->getPos().z)) {
 		Vector3 g = m_guard->getPos();
@@ -881,8 +971,13 @@ void DojoScene::update(uint64_t deltatime)
 		UpdateLightGrab();
 	}
 	else if (m_ninja) {
-		m_ninja->update(deltatime);
-		ResolveSolid();
+		if (m_seenTurn && m_seenHold >= 0.0f) {
+			m_ninja->Stop();
+		}
+		else {
+			m_ninja->update(deltatime);
+			ResolveSolid();
+		}
 	}
 
 	if (!m_debug) {
@@ -894,16 +989,17 @@ void DojoScene::update(uint64_t deltatime)
 			TryCastScan();
 		}
 
-		if (m_guard && m_ninja && m_beat >= Beat::Crouch) {
+		if (m_guard && m_ninja && m_beat >= Beat::Wood) {
 			m_guard->SetPlayerPos(m_ninja->getPos());
-			if (m_beat >= Beat::Tile) {
+			bool turning = m_seenTurn || (m_beat == Beat::Wood && m_guard->WasAlerted());
+			if (!turning) {
 				m_guard->update(deltatime);
 			}
-			if (m_beat != Beat::Tile) {
+			if (m_beat >= Beat::Crouch && m_beat != Beat::Tile) {
 				UpdateSuspicion(dt);
 			}
 		}
-		UpdateBeat();
+		UpdateBeat(dt);
 	}
 
 	if (!m_debug && m_ninja) {
@@ -1040,7 +1136,7 @@ void DojoScene::DrawWindowLight()
 			Color(0.0f, 0.0f, 0.0f, 1.0f),
 			false);
 	}
-	if (m_guard && m_beat >= Beat::Crouch) {
+	if (m_guard && m_beat >= Beat::Wood) {
 		DrawDojoMesh(
 			"dojo_monk",
 			m_guard->getPos().x,
@@ -1070,13 +1166,7 @@ void DojoScene::DrawWindowLight()
 
 void DojoScene::DrawSet()
 {
-	for (int i = 0; i < kPropCount; ++i) {
-		DrawDojoMesh(
-			m_props[i].mesh,
-			m_props[i].x, kFloorLift, m_props[i].z,
-			m_props[i].w / 0.04f, kFloorThick, m_props[i].d / 0.04f,
-			0.0f);
-	}
+	DrawDojoFloor();
 	DrawDojoMesh("dojo_door", kDoorX, -0.53f, kDoorZ - 1.65f, 100.0f, 100.0f, 100.0f, 0.0f);
 	{
 		float pulse = 0.78f + 0.22f * sinf(m_timeSec * 3.0f);
@@ -1128,7 +1218,7 @@ void DojoScene::DrawHud()
 	float sh = static_cast<float>(Application::GetHeight());
 	float hudW = (std::min)(280.0f, sw - pad * 2.0f);
 	bool showStatus = m_beat >= Beat::Wood;
-	bool showSuspect = m_beat >= Beat::Crouch;
+	bool showSuspect = m_beat >= Beat::Wood;
 	bool showScan = m_beat >= Beat::Scan;
 	float hudH = 52.0f;
 	if (showStatus) {
@@ -1749,10 +1839,10 @@ void DojoScene::draw(uint64_t deltatime)
 
 	m_camera.Draw();
 	Renderer::SetShojiShadow(m_light.shoji ? 1.0f : 0.0f);
-	DrawNightHall(false, false, !m_lampsLive, !m_moonAimLive);
 	if (m_lampsLive) {
 		ApplyRoomLamps();
 	}
+	DrawNightHall(false, false, !m_lampsLive, !m_moonAimLive, false);
 	if (m_moonAimLive) {
 		Vector3 moon = MoonDiscPosition(m_light.dir);
 		SphereDrawerDraw(
@@ -1763,7 +1853,7 @@ void DojoScene::draw(uint64_t deltatime)
 	}
 	DrawSet();
 
-	if (m_guard && m_beat >= Beat::Crouch) {
+	if (m_guard && m_beat >= Beat::Wood) {
 		m_guard->draw(deltatime);
 		DrawDojoMesh(
 			"dojo_monk",

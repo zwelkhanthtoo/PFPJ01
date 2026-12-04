@@ -69,11 +69,31 @@ float3 WindowTransmit(float3 worldPos)
 
 float4 main(in LIT_PS_IN In) : SV_Target
 {
+    float2 uv = In.TexCoord;
+    if (Material.Dummy.x > 0.5f)
+    {
+        float scale = max(Material.Dummy.y, 0.001f);
+        float3 p = In.WorldPos * scale;
+        float3 n = abs(normalize(In.WorldNormal));
+        if (n.y >= n.x && n.y >= n.z)
+        {
+            uv = p.xz;
+        }
+        else if (n.x >= n.z)
+        {
+            uv = float2(p.z, p.y);
+        }
+        else
+        {
+            uv = float2(p.x, p.y);
+        }
+    }
+
     float4 albedo = In.Diffuse * Material.Diffuse;
     float3 ambientTint = In.Diffuse.rgb * Material.Ambient.rgb;
     if (Material.TextureEnable)
     {
-        float4 tex = g_Texture.Sample(g_SamplerState, In.TexCoord);
+        float4 tex = g_Texture.Sample(g_SamplerState, uv);
         albedo *= tex;
         ambientTint *= tex.rgb;
     }

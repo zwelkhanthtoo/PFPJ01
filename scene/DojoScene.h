@@ -103,10 +103,15 @@ private:
 	float m_scanCool = 0.0f;
 	float m_scanAge = -1.0f;
 	bool m_scanLive = false;
+	bool m_seenTurn = false;
+	float m_seenHold = -1.0f;
 
 	void CheckFinish();
+	bool SeenNow() const;
+	bool PlaySeen(float dt);
 	void BeginBeat(Beat beat);
-	void UpdateBeat();
+	void SendGuardToPost();
+	void UpdateBeat(float dt);
 	void RewindBeat(const char* coach);
 	void ClampBeat();
 	bool GuardHears() const;

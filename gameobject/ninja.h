@@ -14,6 +14,9 @@ public:
 	Vector3 getPos() const {
 		return m_srt.pos;
 	}
+	void Stop() {
+		m_moving = false;
+	}
 	bool isMoving() const {
 		return m_moving;
 	}

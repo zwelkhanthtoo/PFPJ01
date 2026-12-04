@@ -3,12 +3,36 @@
 #include	"../system/SphereDrawer.h"
 #include	"../system/renderer.h"
 
-void DrawNightHall(bool paperScreens, bool backWall, bool roomLamps, bool skyMoon) 
+void DrawNightHall(bool paperScreens, bool backWall, bool roomLamps, bool skyMoon, bool floor) 
 {
-	BoxDrawerDraw(
-		48.0f, 0.4f, 10.0f,
-		Color(0.32f, 0.26f, 0.20f, 1.0f),
-		0.0f, -0.2f, 0.5f);
+	if (roomLamps) {
+		ROOM_LAMPS lamps{};
+		lamps.posIntensity[0][0] = -12.0f;
+		lamps.posIntensity[0][1] = 3.80f;
+		lamps.posIntensity[0][2] = 4.02f;
+		lamps.posIntensity[0][3] = 1.8f;
+		lamps.colorRange[0][0] = 1.00f;
+		lamps.colorRange[0][1] = 0.70f;
+		lamps.colorRange[0][2] = 0.30f;
+		lamps.colorRange[0][3] = 12.0f;
+		lamps.posIntensity[1][0] = 12.0f;
+		lamps.posIntensity[1][1] = 3.80f;
+		lamps.posIntensity[1][2] = 4.02f;
+		lamps.posIntensity[1][3] = 1.8f;
+		lamps.colorRange[1][0] = 1.00f;
+		lamps.colorRange[1][1] = 0.70f;
+		lamps.colorRange[1][2] = 0.30f;
+		lamps.colorRange[1][3] = 12.0f;
+		lamps.shojiShadow = 0.0f;
+		Renderer::SetRoomLamps(lamps);
+	}
+
+	if (floor) {
+		BoxDrawerDraw(
+			48.0f, 0.4f, 10.0f,
+			Color(0.32f, 0.26f, 0.20f, 1.0f),
+			0.0f, -0.2f, 0.5f);
+	}
 
 	if (backWall) {
 		BoxDrawerDraw(
@@ -42,26 +66,6 @@ void DrawNightHall(bool paperScreens, bool backWall, bool roomLamps, bool skyMoo
 			Color(0.95f, 0.72f, 0.22f, 1.0f),
 			12.0f, 3.80f, 4.02f,
 			Color(0.85f, 0.48f, 0.10f, 1.0f));
-
-		ROOM_LAMPS lamps{};
-		lamps.posIntensity[0][0] = -12.0f;
-		lamps.posIntensity[0][1] = 3.80f;
-		lamps.posIntensity[0][2] = 4.02f;
-		lamps.posIntensity[0][3] = 1.8f;
-		lamps.colorRange[0][0] = 1.00f;
-		lamps.colorRange[0][1] = 0.70f;
-		lamps.colorRange[0][2] = 0.30f;
-		lamps.colorRange[0][3] = 12.0f;
-		lamps.posIntensity[1][0] = 12.0f;
-		lamps.posIntensity[1][1] = 3.80f;
-		lamps.posIntensity[1][2] = 4.02f;
-		lamps.posIntensity[1][3] = 1.8f;
-		lamps.colorRange[1][0] = 1.00f;
-		lamps.colorRange[1][1] = 0.70f;
-		lamps.colorRange[1][2] = 0.30f;
-		lamps.colorRange[1][3] = 12.0f;
-		lamps.shojiShadow = 0.0f;
-		Renderer::SetRoomLamps(lamps);
 	}
 
 	if (paperScreens) {

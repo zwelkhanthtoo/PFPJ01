@@ -6,11 +6,20 @@
 #include	"CMaterial.h"
 #include	"CBoxMesh.h"
 #include    "CShader.h"
+#include    "CTexture.h"
 
 static CBoxMesh g_mesh;
 static CMeshRenderer g_renderer;
 static CMaterial g_material;
 static CShader g_shader;
+static CTexture* g_surface = nullptr;
+static float g_repeat = 1.0f;
+
+void BoxDrawerBindSurface(CTexture* texture, float repeat)
+{
+	g_surface = texture;
+	g_repeat = repeat;
+}
 
 void BoxDrawerInit()
 {
@@ -59,9 +68,13 @@ void BoxDrawerDraw(float width, float height, float depth,
 	g_material.SetDiffuse(col);
 	g_material.SetAmbient(col);
 	g_material.SetEmission(emit);
+	g_material.SetTextureRepeat(g_surface ? TRUE : FALSE, g_repeat);
 	g_material.Update();
 
 	g_material.SetGPU();
+	if (g_surface) {
+		g_surface->SetGPU();
+	}
 	g_renderer.Draw();
 }
 

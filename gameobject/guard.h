@@ -15,6 +15,9 @@ public:
 		m_playerPos = pos;
 	}
 	void Hear(float x, float z, float radius);
+	bool TurnToward(float x, float z, float dt);
+	void Hold();
+	void GoTo(float x, float z, float lookX, float lookZ);
 	void Place(float x, float z, float lookX, float lookZ);
 	void Calm();
 	void SetSuspicion(float amount) {
@@ -57,6 +60,9 @@ private:
 	float m_lookSec = 0.0f;
 	float m_noiseX = 0.0f;
 	float m_noiseZ = 0.0f;
+	float m_holdX = 0.0f;
+	float m_holdZ = 0.0f;
+	bool m_holdLook = false;
 	float m_suspicion = 0.0f;
 	bool m_wasAlerted = false;
 	Mode m_mode = Mode::Patrol;

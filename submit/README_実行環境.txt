@@ -1,6 +1,8 @@
 SHIKAKU（死角）実行環境
 ========================
 
+2026年11月30日ビルド。
+
 ■ 動作環境
 - Windows 10 / 11（64bit）
 - DirectX 11 対応 GPU
@@ -17,12 +19,17 @@ exe だけ別フォルダへ移すとシェーダーが読めず起動に失敗�
 ■ 操作
 - 移動　　　W A S D または 矢印
 - しゃがみ　Shift（木の床が鳴りにくい）
+- スキャン　Space（床と番人を映す）
 - 決定　　　Enter（メニューはマウスでも可）
 - 一時停止　Esc
 - デバッグ　F1（提出確認では使わないでください）
 
 ■ 流れ
-Title → Start → Dojo（道場）→ 扉到達で CLEAR / 見つかると SPOTTED → Retry または Title
+Title → Start → 道場の教程 → 右の扉で CLEAR
+見つかるか番人に触れると失敗 → Retry または Title
+
+教程は、歩く、木床、しゃがみ、屏風、薄い床、スキャン、扉の順です。
+扉に着くまでが本線です。
 
 ■ 同梱 DLL について
 授業環境の Assimp が Debug 版のみのため、
@@ -30,5 +37,5 @@ assimp-vc143-mtd.dll と Visual C++ Debug CRT を同梱しています。
 本ゲームの exe 自体は Release ビルドです。
 
 ■ トラブル
-- 黒い画面 / 即終了: 起動.bat で実行し、shader フォルダがあるか確認
+- 黒い画面 / 即終了: play.bat で実行し、shader フォルダがあるか確認
 - 日本語フォントが出ない: Windows の meiryo.ttc を使用しています

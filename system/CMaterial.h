@@ -156,6 +156,12 @@ public:
 		m_Material.Shiness = shiness;
 	}
 
+	void SetTextureRepeat(BOOL enable, float repeat) {
+		m_Material.TextureEnable = enable;
+		m_Material.Dummy[0] = enable ? 1.0f : 0.0f;
+		m_Material.Dummy[1] = repeat;
+	}
+
 	bool isDiffuseTextureEnable() {
 		return m_Material.TextureEnable == TRUE;
 	}

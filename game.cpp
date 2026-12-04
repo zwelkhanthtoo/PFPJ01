@@ -24,7 +24,7 @@ void gameinit()
 	SceneManager::Init();
 
 	// ?V?[???I??
-	SceneManager::SetCurrentScene("TitleScene");
+	SceneManager::SetCurrentScene("StartupScene");
 
 }
 

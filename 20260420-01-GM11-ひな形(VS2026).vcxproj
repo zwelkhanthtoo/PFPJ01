@@ -161,9 +161,11 @@
     <ClInclude Include="scene\OptionsScene.h" />
     <ClInclude Include="scene\MenuUi.h" />
     <ClInclude Include="scene\DojoScene.h" />
+    <ClInclude Include="scene\ShadowScene.h" />
     <ClInclude Include="scene\NightHall.h" />
     <ClInclude Include="scene\NightLight.h" />
     <ClInclude Include="scene\ResultScene.h" />
+    <ClInclude Include="scene\StartupScene.h" />
     <ClInclude Include="scene\TitleScene.h" />
     <ClInclude Include="scene\WallScene.h" />
     <ClInclude Include="scene\WorldScanScene.h" />
@@ -253,7 +255,9 @@
     <ClCompile Include="scene\OptionsScene.cpp" />
     <ClCompile Include="scene\NightHall.cpp" />
     <ClCompile Include="scene\DojoScene.cpp" />
+    <ClCompile Include="scene\ShadowScene.cpp" />
     <ClCompile Include="scene\ResultScene.cpp" />
+    <ClCompile Include="scene\StartupScene.cpp" />
     <ClCompile Include="scene\TitleScene.cpp" />
     <ClCompile Include="scene\WallScene.cpp" />
     <ClCompile Include="scene\WorldScanScene.cpp" />

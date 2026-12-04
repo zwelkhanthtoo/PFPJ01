@@ -95,6 +95,57 @@ void guard::Calm()
 	m_wasAlerted = false;
 }
 
+bool guard::TurnToward(float x, float z, float dt)
+{
+	float dx = x - m_srt.pos.x;
+	float dz = z - m_srt.pos.z;
+	float len = sqrtf(dx * dx + dz * dz);
+	if (len < 0.04f) {
+		return true;
+	}
+	float want = atan2f(-dz, dx);
+	float diff = want - m_yaw;
+	const float pi = 3.14159265f;
+	while (diff > pi) {
+		diff -= pi * 2.0f;
+	}
+	while (diff < -pi) {
+		diff += pi * 2.0f;
+	}
+	const float speed = 7.0f;
+	float step = speed * dt;
+	if (fabsf(diff) <= step) {
+		m_yaw = want;
+		m_facing = cosf(m_yaw) >= 0.0f ? 1.0f : -1.0f;
+		return true;
+	}
+	m_yaw += diff > 0.0f ? step : -step;
+	m_facing = cosf(m_yaw) >= 0.0f ? 1.0f : -1.0f;
+	return false;
+}
+
+void guard::Hold()
+{
+	m_mode = Mode::Pause;
+	m_pauseSec = 1000.0f;
+	m_lookSec = 0.0f;
+	m_holdLook = false;
+	m_suspicion = 0.0f;
+	m_wasAlerted = false;
+}
+
+void guard::GoTo(float x, float z, float lookX, float lookZ)
+{
+	m_noiseX = x;
+	m_noiseZ = z;
+	m_holdX = lookX;
+	m_holdZ = lookZ;
+	m_holdLook = true;
+	m_mode = Mode::Seek;
+	m_lookSec = 0.0f;
+	m_wasAlerted = false;
+}
+
 void guard::Hear(float x, float z, float radius) 
 {
 	float dx = x - m_srt.pos.x;
@@ -104,6 +155,7 @@ void guard::Hear(float x, float z, float radius)
 	}
 	m_noiseX = std::clamp(x, -1.5f, 13.5f);
 	m_noiseZ = std::clamp(z, 1.3f, 3.5f);
+	m_holdLook = false;
 	m_mode = Mode::Seek;
 	m_lookSec = 0.0f;
 	m_wasAlerted = true;
@@ -125,8 +177,16 @@ void guard::update(uint64_t delta)
 	else if (m_mode == Mode::Seek) {
 		FaceToward(m_noiseX, m_noiseZ);
 		if (MoveToward(m_noiseX, m_noiseZ, 5.6f, dt)) {
-			m_mode = Mode::Look;
-			m_lookSec = 1.35f;
+			if (m_holdLook) {
+				FaceToward(m_holdX, m_holdZ);
+				m_holdLook = false;
+				m_mode = Mode::Pause;
+				m_pauseSec = 1000.0f;
+			}
+			else {
+				m_mode = Mode::Look;
+				m_lookSec = 1.35f;
+			}
 		}
 	}
 	else if (m_mode == Mode::Look) {
@@ -149,7 +209,7 @@ void guard::update(uint64_t delta)
 
 	m_srt.pos.x = std::clamp(m_srt.pos.x, -2.0f, 14.0f);
 	m_srt.pos.y = 1.0f;
-	m_srt.pos.z = std::clamp(m_srt.pos.z, 1.2f, 3.55f);
+	m_srt.pos.z = std::clamp(m_srt.pos.z, 1.2f, 4.6f);
 }
 
 bool guard::InCone(const Vector3& playerPos, bool crouching) const 
