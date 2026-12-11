@@ -1,13 +1,11 @@
 #include	"DevTitleScene.h"
+#include	"FrontStage.h"
+#include	"DojoPreload.h"
 #include	"LaneDemo.h"
-#include	"NightHall.h"
-#include	"NightLight.h"
 #include	"MenuUi.h"
 #include	"../system/imgui/imgui.h"
 #include	"../system/Inputmanager.h"
 #include	"../system/scenemanager.h"
-#include	"../system/renderer.h"
-#include	"../system/BoxDrawer.h"
 #include	"../system/DebugUI.h"
 #include	"../Application.h"
 #include	<cmath>
@@ -16,17 +14,17 @@
 
 namespace {
 	const char* kMenu[] = {
-		"Ship Menu",
-		"Start",
-		"Shadows",
-		"Deaf Lane",
-		"Demos",
-		"World Scan",
-		"Backrooms",
-		"Bloom",
-		"Options",
-		"Credits",
-		"Exit",
+		"SHIP MENU",
+		"START",
+		"PATROL",
+		"SHADOWS",
+		"DEAF LANE",
+		"DEMOS",
+		"WORLD SCAN",
+		"BACKROOMS",
+		"BLOOM",
+		"OPTIONS",
+		"EXIT",
 	};
 	constexpr int kMenuCount = 11;
 
@@ -37,32 +35,32 @@ namespace {
 			SceneManager::Request("TitleScene");
 			break;
 		case 1:
-			SceneManager::Request("DojoScene");
+			RequestDojoTutorial();
 			break;
 		case 2:
-			SceneManager::Request("ShadowScene");
+			RequestDojoPatrol();
 			break;
 		case 3:
+			SceneManager::Request("ShadowScene");
+			break;
+		case 4:
 			LaneDemoSelect::Set(LaneDemo::None);
 			SceneManager::Request("LaneScene");
 			break;
-		case 4:
+		case 5:
 			SceneManager::Request("DemoSelectScene");
 			break;
-		case 5:
+		case 6:
 			SceneManager::Request("WorldScanScene");
 			break;
-		case 6:
+		case 7:
 			SceneManager::Request("BackroomsScene");
 			break;
-		case 7:
+		case 8:
 			SceneManager::Request("SceneBloom");
 			break;
-		case 8:
-			SceneManager::Request("OptionsScene");
-			break;
 		case 9:
-			SceneManager::Request("CreditScene");
+			SceneManager::Request("OptionsScene");
 			break;
 		default:
 			PostQuitMessage(0);
@@ -74,30 +72,17 @@ namespace {
 void DevTitleScene::init()
 {
 	m_select = 1;
-	m_timeSec = NightHallClock();
-	BoxDrawerInit();
-	m_camera.SetUP(Vector3(0.0f, 1.0f, 0.0f));
-	m_camera.Init();
+	m_timeSec = 0.0f;
+	InitFrontStage(m_camera, m_framing);
 }
 
 void DevTitleScene::update(uint64_t deltatime)
 {
-	Renderer::SetClearColor(0.03f, 0.035f, 0.08f);
-
-	float dt = static_cast<float>(deltatime) / 1000000.0f;
-	if (dt > 0.05f) {
-		dt = 0.05f;
-	}
+	float dt = FrontDeltaSeconds(deltatime);
 	m_timeSec += dt;
-	NightHallClock() = m_timeSec;
-
-	float drift = sinf(m_timeSec * 0.12f) * 5.0f;
-	m_camera.SetPosition(Vector3(drift, 8.5f, -34.0f));
-	m_camera.SetLookat(Vector3(drift * 0.25f, 2.2f, 1.0f));
-	m_camera.Update();
+	UpdateFrontStage(m_camera, m_framing, m_timeSec, dt);
 
 	auto& input = CInputManager::GetInstance();
-
 	if (input.IsKeyTriggered(DIK_ESCAPE)) {
 		SceneManager::Request("TitleScene");
 		return;
@@ -115,23 +100,19 @@ void DevTitleScene::update(uint64_t deltatime)
 
 void DevTitleScene::draw(uint64_t)
 {
-	ApplyTitleLight();
-	m_camera.Draw();
-	DrawNightHall();
-	DrawNightHallTitle();
+	DrawFrontStage(m_camera, m_framing);
 
-	const MenuPanel panel = MenuFitPanel(640.0f, 780.0f, 0.48f);
-	MenuSetPanel(panel);
-	ImGui::Begin("##DevTitleMenu", nullptr,
-		ImGuiWindowFlags_NoDecoration |
-		ImGuiWindowFlags_NoBackground |
-		ImGuiWindowFlags_NoNav |
-		ImGuiWindowFlags_NoMove);
+	MenuBeginCinematic("##DevTitleMenu");
+	CinematicMenuLayout layout = MenuCinematicLayout();
+	layout.y = static_cast<float>(Application::GetHeight()) * 0.08f;
+	layout.rowH = 32.0f;
+	const float titleTop = layout.y;
 
 	if (ImFont* titleFont = DebugUI::GetTitleFont()) {
 		ImGui::PushFont(titleFont);
 	}
-	MenuDrawCentered("SHIKAKU  [DEV]", ImVec4(0.95f, 0.55f, 0.38f, 1.0f));
+	ImGui::SetCursorScreenPos(ImVec2(layout.x, titleTop));
+	MenuDrawSpacedTitle("D E V", ImVec4(0.96f, 0.96f, 0.94f, 1.0f), 7.0f);
 	if (DebugUI::GetTitleFont()) {
 		ImGui::PopFont();
 	}
@@ -139,24 +120,24 @@ void DevTitleScene::draw(uint64_t)
 	if (ImFont* menuFont = DebugUI::GetMenuFont()) {
 		ImGui::PushFont(menuFont);
 	}
-	MenuDrawCentered("Prototype & test scenes", ImVec4(0.75f, 0.72f, 0.62f, 1.0f));
-	ImGui::Dummy(ImVec2(0.0f, 8.0f));
+	ImGui::SetCursorScreenPos(ImVec2(layout.x, titleTop + 64.0f));
+	ImGui::TextColored(ImVec4(0.58f, 0.58f, 0.56f, 1.0f), "Prototype and test scenes");
 
+	float rowY = titleTop + 104.0f;
 	float pulse = 0.72f + 0.28f * (sinf(m_timeSec * 4.0f) * 0.5f + 0.5f);
-	MenuPushButtonStyle();
 	for (int i = 0; i < kMenuCount; ++i) {
-		if (MenuDrawButton(kMenu[i], i, &m_select, pulse, 220.0f, 34.0f)) {
+		if (MenuDrawCinematicRow(kMenu[i], i, &m_select, pulse, layout, rowY)) {
 			ConfirmMenu(i);
 		}
+		rowY += layout.rowH;
 	}
-	MenuPopButtonStyle();
 
-	ImGui::Dummy(ImVec2(0.0f, 8.0f));
-	MenuDrawCentered("Esc: Ship menu", ImVec4(0.50f, 0.48f, 0.42f, 1.0f));
+	float sh = static_cast<float>(Application::GetHeight());
+	ImGui::SetCursorScreenPos(ImVec2(layout.x, sh - 28.0f));
+	ImGui::TextColored(ImVec4(0.42f, 0.42f, 0.40f, 1.0f), "W/S  Enter  Esc: Title");
 	if (DebugUI::GetMenuFont()) {
 		ImGui::PopFont();
 	}
-
 	ImGui::End();
 }
 

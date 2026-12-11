@@ -3,6 +3,7 @@
 #include "../system/IScene.h"
 #include "../system/camera.h"
 #include "../system/commontypes.h"
+#include "TitleHeroFraming.h"
 
 class TitleStageScene : public IScene
 {
@@ -26,27 +27,16 @@ private:
 	Vector3 m_freePos{};
 	float m_freeYaw = 0.0f;
 	float m_freePitch = 0.0f;
-	bool m_flyCamera = true;
+	bool m_flyCamera = false;
 
-	struct Framing {
-		float heroX = 6.20f;
-		float heroZ = 0.35f;
-		float heroFoot = -0.18f;
-		float heroYaw = 0.12f;
-		float heroScaleMul = 1.0f;
-		float camX = -0.42f;
-		float camY = 1.50f;
-		float camZ = -3.15f;
-		float lookatXOffset = 0.06f;
-		float lookatY = 1.54f;
-		float camFovDegrees = 24.0f;
-		float camDrift = 0.12f;
-		float orbitRadius = 6.5f;
-		float orbitElevation = 0.62f;
-		float orbitAzimuth = 0.78f;
-		bool previewMenu = true;
-		bool pauseAnim = false;
-	} m_tune{};
+	TitleHeroFraming m_tune{};
+	float m_heroScaleMul = 1.0f;
+	float m_orbitRadius = 6.5f;
+	float m_orbitElevation = 0.62f;
+	float m_orbitAzimuth = 0.78f;
+	bool m_previewMenu = true;
+	bool m_pauseAnim = false;
+	char m_saveNote[96]{};
 };
 
 REGISTER_CLASS(TitleStageScene)

@@ -1,5 +1,4 @@
 #include "DebugUI.h"
-#include "scenemanager.h"
 
 std::vector<std::function<void(void)>> DebugUI::m_debugfunction;
 static ImFont* s_fontTitle = nullptr;
@@ -89,13 +88,6 @@ void DebugUI::BeginFrame() {
 }
 
 void DebugUI::EndFrame() {
-	if (SceneManager::GetCurrentSceneName() == "DojoScene") {
-		ImGui::Begin("Debug Information");
-		ImGuiIO& io = ImGui::GetIO();
-		ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
-		ImGui::End();
-	}
-
 	for (auto& f : m_debugfunction)
     {
         f();

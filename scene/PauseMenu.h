@@ -35,6 +35,7 @@ inline bool PauseMenuHandleInput(PauseMenu& menu)
 {
 	auto& input = CInputManager::GetInstance();
 	if (input.IsKeyTriggered(DIK_ESCAPE)) {
+		Audio::Get().Play(AudioPath::UiBack, 0.45f);
 		if (menu.options) {
 			menu.options = false;
 			menu.select = 1;
@@ -62,6 +63,7 @@ inline bool PauseMenuHandleInput(PauseMenu& menu)
 		menu.select = (menu.select + 1) % kCount;
 	}
 	if (input.IsKeyTriggered(DIK_RETURN) || input.IsKeyTriggered(DIK_NUMPADENTER)) {
+		Audio::Get().Play(AudioPath::UiOk, 0.5f);
 		if (menu.select == 0) {
 			menu.open = false;
 		}
@@ -84,75 +86,69 @@ inline void PauseMenuDraw(PauseMenu& menu)
 
 	PauseMenuDrawDim();
 
-	if (menu.options) {
-		const MenuPanel panel = MenuFitPanel(640.0f, 500.0f, 0.5f);
-		MenuSetPanel(panel);
-		ImGui::Begin("##PauseOptions", nullptr,
-			ImGuiWindowFlags_NoDecoration |
-			ImGuiWindowFlags_NoBackground |
-			ImGuiWindowFlags_NoNav |
-			ImGuiWindowFlags_NoMove);
-
-		if (ImFont* titleFont = DebugUI::GetTitleFont()) {
-			ImGui::PushFont(titleFont);
-		}
-		MenuDrawCentered("OPTIONS", ImVec4(0.95f, 0.82f, 0.38f, 1.0f));
-		if (DebugUI::GetTitleFont()) {
-			ImGui::PopFont();
-		}
-
-		ImGui::Dummy(ImVec2(0.0f, 8.0f));
-		GameSettings& opt = GameSettings::Get();
-		MenuDrawSettings(opt);
-		ImGui::Dummy(ImVec2(0.0f, 8.0f));
-
-		int dummy = menu.select;
-		MenuPushButtonStyle();
-		if (MenuDrawButton("Reset defaults", 0, &dummy, 1.0f, 220.0f, 34.0f)) {
-			opt.Reset();
-		}
-		if (MenuDrawButton("Back", 1, &dummy, 1.0f, 220.0f, 34.0f)) {
-			menu.options = false;
-			menu.select = 1;
-			dummy = 1;
-		}
-		MenuPopButtonStyle();
-		menu.select = dummy;
-
-		MenuDrawCentered("Esc    Click", ImVec4(0.50f, 0.48f, 0.42f, 1.0f));
-		ImGui::End();
-		return;
-	}
-
-	const MenuPanel panel = MenuFitPanel(480.0f, 280.0f, 0.5f);
-	MenuSetPanel(panel);
-	ImGui::Begin("##PauseMenu", nullptr,
-		ImGuiWindowFlags_NoDecoration |
-		ImGuiWindowFlags_NoBackground |
-		ImGuiWindowFlags_NoNav |
-		ImGuiWindowFlags_NoMove);
+	MenuBeginCinematic(menu.options ? "##PauseOptions" : "##PauseMenu");
+	const CinematicMenuLayout layout = MenuCinematicLayout();
+	const float titleTop = layout.y + 8.0f;
 
 	if (ImFont* titleFont = DebugUI::GetTitleFont()) {
 		ImGui::PushFont(titleFont);
 	}
-	MenuDrawCentered("PAUSED", ImVec4(0.95f, 0.82f, 0.38f, 1.0f));
+	ImGui::SetCursorScreenPos(ImVec2(layout.x, titleTop));
+	if (menu.options) {
+		MenuDrawSpacedTitle("O P T I O N S", ImVec4(0.96f, 0.96f, 0.94f, 1.0f), 6.0f);
+	}
+	else {
+		MenuDrawSpacedTitle("P A U S E D", ImVec4(0.96f, 0.96f, 0.94f, 1.0f), 6.0f);
+	}
 	if (DebugUI::GetTitleFont()) {
 		ImGui::PopFont();
 	}
 
-	ImGui::Dummy(ImVec2(0.0f, 8.0f));
-	MenuPushButtonStyle();
-	if (MenuDrawButton("Resume", 0, &menu.select, 1.0f, 220.0f, 34.0f)) {
-		menu.open = false;
+	if (ImFont* menuFont = DebugUI::GetMenuFont()) {
+		ImGui::PushFont(menuFont);
 	}
-	if (MenuDrawButton("Options", 1, &menu.select, 1.0f, 220.0f, 34.0f)) {
-		menu.options = true;
-		menu.select = 0;
+
+	if (menu.options) {
+		ImGui::SetCursorScreenPos(ImVec2(layout.x, titleTop + 72.0f));
+		ImGui::BeginChild("##PauseOptionsBody", ImVec2(layout.width, 250.0f), ImGuiChildFlags_None, ImGuiWindowFlags_NoBackground);
+		ImGui::PushItemWidth(layout.width);
+		MenuDrawSettings(GameSettings::Get());
+		ImGui::PopItemWidth();
+		ImGui::EndChild();
+
+		float rowY = titleTop + 340.0f;
+		int dummy = menu.select;
+		if (MenuDrawCinematicRow("RESET", 0, &dummy, 1.0f, layout, rowY)) {
+			GameSettings::Get().Reset();
+		}
+		rowY += layout.rowH;
+		if (MenuDrawCinematicRow("BACK", 1, &dummy, 1.0f, layout, rowY)) {
+			menu.options = false;
+			dummy = 1;
+		}
+		menu.select = dummy;
 	}
-	if (MenuDrawButton("Title", 2, &menu.select, 1.0f, 220.0f, 34.0f)) {
-		SceneManager::Request("TitleScene");
+	else {
+		float rowY = titleTop + 80.0f;
+		if (MenuDrawCinematicRow("RESUME", 0, &menu.select, 1.0f, layout, rowY)) {
+			menu.open = false;
+		}
+		rowY += layout.rowH;
+		if (MenuDrawCinematicRow("OPTIONS", 1, &menu.select, 1.0f, layout, rowY)) {
+			menu.options = true;
+			menu.select = 0;
+		}
+		rowY += layout.rowH;
+		if (MenuDrawCinematicRow("TITLE", 2, &menu.select, 1.0f, layout, rowY)) {
+			SceneManager::Request("TitleScene");
+		}
 	}
-	MenuPopButtonStyle();
-	MenuDrawCentered("W/S    Enter    Esc", ImVec4(0.50f, 0.48f, 0.42f, 1.0f));
+
+	float sh = static_cast<float>(Application::GetHeight());
+	ImGui::SetCursorScreenPos(ImVec2(layout.x, sh - 28.0f));
+	ImGui::TextColored(ImVec4(0.42f, 0.42f, 0.40f, 1.0f), "W/S  Enter  Esc");
+	if (DebugUI::GetMenuFont()) {
+		ImGui::PopFont();
+	}
 	ImGui::End();
 }

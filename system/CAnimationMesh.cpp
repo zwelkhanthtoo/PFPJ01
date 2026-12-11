@@ -24,9 +24,20 @@ void CAnimationMesh::Draw()
 	m_StaticMeshRenderer.Draw();
 }
 
-void CAnimationMesh::PrepareMenuHeroMaterials()
+void CAnimationMesh::PrepareMenuHeroMaterials(const char* fallbackDiffuse)
 {
+	if (fallbackDiffuse != nullptr && fallbackDiffuse[0] != '\0') {
+		m_StaticMeshRenderer.EnsureDiffuseFromFile(fallbackDiffuse);
+	}
 	m_StaticMeshRenderer.ApplyMenuHeroMaterials();
+}
+
+void CAnimationMesh::PrepareStageMaterials(const char* fallbackDiffuse)
+{
+	if (fallbackDiffuse != nullptr && fallbackDiffuse[0] != '\0') {
+		m_StaticMeshRenderer.EnsureDiffuseFromFile(fallbackDiffuse);
+	}
+	m_StaticMeshRenderer.ApplyStageMaterials();
 }
 
 bool CAnimationMesh::HasBoneChannel(const char* boneName) const

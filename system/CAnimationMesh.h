@@ -47,7 +47,8 @@ public:
 	// •`‰æ
 	void Draw();
 
-	void PrepareMenuHeroMaterials();
+	void PrepareMenuHeroMaterials(const char* fallbackDiffuse = nullptr);
+	void PrepareStageMaterials(const char* fallbackDiffuse = nullptr);
 
 	bool HasBoneChannel(const char* boneName) const;
 };

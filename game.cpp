@@ -5,11 +5,13 @@
 #include	"system/scenemanager.h"
 #include	"fpscontrol.h"
 #include	"system/Inputmanager.h"
+#include	"system/Audio.h"
 
 void gameinit() 
 {
 	// ?????_?????????    
 	Renderer::Init();
+	Audio::Get().Init();
 
 	// DirectInput???????
 	CDirectInput::GetInstance().Init(Application::GetHInstance(), 
@@ -24,7 +26,7 @@ void gameinit()
 	SceneManager::Init();
 
 	// ?V?[???I??
-	SceneManager::SetCurrentScene("StartupScene");
+	SceneManager::SetCurrentScene("TitleScene");
 
 }
 
@@ -61,6 +63,7 @@ void gamedispose()
 
 	// ?????_????I??????
 	Renderer::Dispose();
+	Audio::Get().Shutdown();
 
 }
 

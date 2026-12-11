@@ -1,4 +1,5 @@
 #include "CStaticMeshRenderer.h"
+#include <string>
 
 bool CStaticMeshRenderer::Init(CStaticMesh& mesh)
 {
@@ -64,6 +65,61 @@ void CStaticMeshRenderer::Draw()
 			m_Subsets[i].IndexNum,
 			m_Subsets[i].IndexBase,
 			m_Subsets[i].VertexBase);
+	}
+}
+
+bool CStaticMeshRenderer::EnsureDiffuseFromFile(const std::string& path)
+{
+	bool missing = m_DiffuseTextures.empty();
+	for (const auto& tex : m_DiffuseTextures) {
+		if (!tex || !tex->IsLoaded()) {
+			missing = true;
+			break;
+		}
+	}
+	if (!missing) {
+		return true;
+	}
+
+	if (m_DiffuseTextures.size() < m_Materiales.size()) {
+		m_DiffuseTextures.resize(m_Materiales.size());
+	}
+	if (m_DiffuseTextures.empty()) {
+		m_DiffuseTextures.push_back(nullptr);
+	}
+
+	bool loaded = false;
+	for (auto& tex : m_DiffuseTextures) {
+		if (tex && tex->IsLoaded()) {
+			loaded = true;
+			continue;
+		}
+		auto texture = std::make_unique<CTexture>();
+		if (!texture->Load(path)) {
+			continue;
+		}
+		tex = std::move(texture);
+		loaded = true;
+	}
+	return loaded;
+}
+
+void CStaticMeshRenderer::ApplyStageMaterials()
+{
+	for (size_t i = 0; i < m_Materiales.size(); ++i) {
+		if (!m_Materiales[i]) {
+			continue;
+		}
+		const bool hasTexture =
+			i < m_DiffuseTextures.size() &&
+			m_DiffuseTextures[i] != nullptr &&
+			m_DiffuseTextures[i]->IsLoaded();
+		m_Materiales[i]->SetTextureRepeat(FALSE, 1.0f);
+		m_Materiales[i]->SetTextured(hasTexture ? TRUE : FALSE);
+		m_Materiales[i]->SetDiffuse(DirectX::XMFLOAT4(1.0f, 1.0f, 1.0f, 1.0f));
+		m_Materiales[i]->SetAmbient(DirectX::XMFLOAT4(1.0f, 1.0f, 1.0f, 1.0f));
+		m_Materiales[i]->SetEmission(DirectX::XMFLOAT4(0.0f, 0.0f, 0.0f, 1.0f));
+		m_Materiales[i]->Update();
 	}
 }
 

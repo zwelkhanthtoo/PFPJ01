@@ -39,7 +39,19 @@ void guard::init()
 	m_suspicion = 0.0f;
 	m_wasAlerted = false;
 	m_mode = Mode::Patrol;
+	m_returning = false;
+	RememberHome(kWay[0].x, kWay[0].z, kWay[m_way].x, kWay[m_way].z, true);
 	FaceToward(kWay[m_way].x, kWay[m_way].z);
+}
+
+void guard::RememberHome(float x, float z, float lookX, float lookZ, bool patrol)
+{
+	m_homeX = x;
+	m_homeZ = z;
+	m_homeLookX = lookX;
+	m_homeLookZ = lookZ;
+	m_hasHome = true;
+	m_homePatrol = patrol;
 }
 
 void guard::FaceToward(float x, float z)
@@ -83,6 +95,8 @@ void guard::Place(float x, float z, float lookX, float lookZ)
 	m_lookSec = 0.0f;
 	m_suspicion = 0.0f;
 	m_wasAlerted = false;
+	m_returning = false;
+	RememberHome(x, z, lookX, lookZ, false);
 	FaceToward(lookX, lookZ);
 }
 
@@ -93,6 +107,9 @@ void guard::Calm()
 	m_lookSec = 0.0f;
 	m_suspicion = 0.0f;
 	m_wasAlerted = false;
+	m_returning = false;
+	m_homePatrol = true;
+	m_way = 0;
 }
 
 bool guard::TurnToward(float x, float z, float dt)
@@ -144,6 +161,8 @@ void guard::GoTo(float x, float z, float lookX, float lookZ)
 	m_mode = Mode::Seek;
 	m_lookSec = 0.0f;
 	m_wasAlerted = false;
+	m_returning = false;
+	RememberHome(x, z, lookX, lookZ, false);
 }
 
 void guard::Hear(float x, float z, float radius) 
@@ -153,9 +172,15 @@ void guard::Hear(float x, float z, float radius)
 	if (dx * dx + dz * dz > radius * radius) {
 		return;
 	}
+	if (m_mode != Mode::Seek && m_mode != Mode::Look && !m_homePatrol) {
+		float lookX = m_srt.pos.x + cosf(m_yaw);
+		float lookZ = m_srt.pos.z - sinf(m_yaw);
+		RememberHome(m_srt.pos.x, m_srt.pos.z, lookX, lookZ, false);
+	}
 	m_noiseX = std::clamp(x, -1.5f, 13.5f);
 	m_noiseZ = std::clamp(z, 1.3f, 3.5f);
 	m_holdLook = false;
+	m_returning = false;
 	m_mode = Mode::Seek;
 	m_lookSec = 0.0f;
 	m_wasAlerted = true;
@@ -177,7 +202,19 @@ void guard::update(uint64_t delta)
 	else if (m_mode == Mode::Seek) {
 		FaceToward(m_noiseX, m_noiseZ);
 		if (MoveToward(m_noiseX, m_noiseZ, 5.6f, dt)) {
-			if (m_holdLook) {
+			if (m_returning) {
+				FaceToward(m_homeLookX, m_homeLookZ);
+				m_returning = false;
+				m_wasAlerted = false;
+				if (m_homePatrol) {
+					m_mode = Mode::Patrol;
+				}
+				else {
+					m_mode = Mode::Pause;
+					m_pauseSec = 1000.0f;
+				}
+			}
+			else if (m_holdLook) {
 				FaceToward(m_holdX, m_holdZ);
 				m_holdLook = false;
 				m_mode = Mode::Pause;
@@ -193,7 +230,16 @@ void guard::update(uint64_t delta)
 		FaceToward(m_playerPos.x, m_playerPos.z);
 		m_lookSec -= dt;
 		if (m_lookSec <= 0.0f) {
-			m_mode = Mode::Patrol;
+			if (m_hasHome) {
+				m_noiseX = m_homeX;
+				m_noiseZ = m_homeZ;
+				m_holdLook = false;
+				m_returning = true;
+				m_mode = Mode::Seek;
+			}
+			else {
+				m_mode = Mode::Patrol;
+			}
 		}
 	}
 	else {

@@ -162,6 +162,12 @@ public:
 		m_Material.Dummy[1] = repeat;
 	}
 
+	void SetTextured(BOOL enable) {
+		m_Material.TextureEnable = enable;
+		m_Material.Dummy[0] = 0.0f;
+		m_Material.Dummy[1] = 1.0f;
+	}
+
 	bool isDiffuseTextureEnable() {
 		return m_Material.TextureEnable == TRUE;
 	}

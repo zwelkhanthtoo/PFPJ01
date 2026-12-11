@@ -1,6 +1,7 @@
 #pragma once
 #include "../system/imgui/imgui.h"
 #include "../system/GameSettings.h"
+#include "../system/Audio.h"
 #include "../Application.h"
 #include <algorithm>
 #include <cfloat>
@@ -156,9 +157,24 @@ inline void MenuDrawLeftVignette(float widthFrac = 0.48f, float alpha = 0.62f)
 	dl->AddRectFilledMultiColor(ImVec2(0.0f, 0.0f), ImVec2(w, sh), dark, clear, clear, dark);
 }
 
-inline void MenuDrawCinematicPlate(const ImVec2& origin, float width, float height, bool selected)
+inline void MenuBeginCinematic(const char* id)
 {
-	if (!selected) {
+	MenuDrawLeftVignette(0.52f, 0.68f);
+	MenuDrawRightGlow(0.35f, 0.24f);
+	float sw = static_cast<float>(Application::GetWidth());
+	float sh = static_cast<float>(Application::GetHeight());
+	ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
+	ImGui::SetNextWindowSize(ImVec2(sw, sh), ImGuiCond_Always);
+	ImGui::Begin(id, nullptr,
+		ImGuiWindowFlags_NoDecoration |
+		ImGuiWindowFlags_NoBackground |
+		ImGuiWindowFlags_NoNav |
+		ImGuiWindowFlags_NoMove);
+}
+
+inline void MenuDrawCinematicPlate(const ImVec2& origin, float width, float height, bool selected, float fade = 1.0f)
+{
+	if (!selected || fade <= 0.01f) {
 		return;
 	}
 	ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -168,13 +184,15 @@ inline void MenuDrawCinematicPlate(const ImVec2& origin, float width, float heig
 	float x1 = origin.x + width;
 	float y0 = origin.y - 3.0f;
 	float y1 = origin.y + height - 3.0f;
+	int plateA = static_cast<int>(210.0f * fade);
+	int barA = static_cast<int>(235.0f * fade);
 	dl->AddQuadFilled(
 		ImVec2(x0, y0),
 		ImVec2(x1 + slant, y0),
 		ImVec2(x1, y1),
 		ImVec2(x0, y1),
-		IM_COL32(42, 46, 52, 210));
-	dl->AddRectFilled(ImVec2(x0, y0), ImVec2(x0 + 3.0f, y1), IM_COL32(242, 209, 96, 235));
+		IM_COL32(42, 46, 52, plateA));
+	dl->AddRectFilled(ImVec2(x0, y0), ImVec2(x0 + 3.0f, y1), IM_COL32(242, 209, 96, barA));
 }
 
 inline bool MenuDrawCinematicRow(
@@ -183,21 +201,25 @@ inline bool MenuDrawCinematicRow(
 	int* select,
 	float pulse,
 	const CinematicMenuLayout& layout,
-	float rowY)
+	float rowY,
+	float fade = 1.0f)
 {
+	if (fade <= 0.01f) {
+		return false;
+	}
 	bool selected = (select && *select == index);
 	ImVec2 origin(layout.x, rowY);
-	MenuDrawCinematicPlate(origin, layout.width, layout.rowH - 4.0f, selected);
+	MenuDrawCinematicPlate(origin, layout.width, layout.rowH - 4.0f, selected, fade);
 
 	ImGui::SetCursorScreenPos(ImVec2(layout.x, rowY));
 	ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
-	ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.15f, 0.14f, 0.10f, 0.35f));
-	ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.25f, 0.20f, 0.08f, 0.45f));
+	ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.15f, 0.14f, 0.10f, 0.35f * fade));
+	ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.25f, 0.20f, 0.08f, 0.45f * fade));
 	if (selected) {
-		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 0.98f, 1.0f));
+		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 0.98f, fade));
 	}
 	else {
-		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.78f, 0.78f, 0.76f, 0.92f));
+		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.78f, 0.78f, 0.76f, 0.92f * fade));
 	}
 
 	bool clicked = ImGui::Button(label, ImVec2(layout.width, layout.rowH - 4.0f));
@@ -206,6 +228,21 @@ inline bool MenuDrawCinematicRow(
 		if (io.MouseDelta.x != 0.0f || io.MouseDelta.y != 0.0f) {
 			*select = index;
 		}
+	}
+	if (select) {
+		static const int* lastMenu = nullptr;
+		static int lastIndex = -1;
+		if (lastMenu != select) {
+			lastMenu = select;
+			lastIndex = *select;
+		}
+		else if (*select != lastIndex && *select == index) {
+			lastIndex = *select;
+			Audio::Get().Play(AudioPath::UiMove, 0.4f);
+		}
+	}
+	if (clicked) {
+		Audio::Get().Play(AudioPath::UiOk, 0.5f);
 	}
 
 	ImGui::PopStyleColor(4);

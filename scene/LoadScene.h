@@ -2,11 +2,12 @@
 #include "../system/SceneClassFactory.h"
 #include "../system/IScene.h"
 #include "../system/camera.h"
+#include "TitleHeroFraming.h"
 
-class CreditScene : public IScene 
+class LoadScene : public IScene
 {
 public:
-	CreditScene() = default;
+	LoadScene() = default;
 	void update(uint64_t deltatime) override;
 	void draw(uint64_t deltatime) override;
 	void init() override;
@@ -14,7 +15,10 @@ public:
 
 private:
 	Camera m_camera;
-
+	TitleHeroFraming m_framing{};
+	float m_timeSec = 0.0f;
+	int m_step = 0;
+	bool m_shown = false;
 };
 
-REGISTER_CLASS(CreditScene)
+REGISTER_CLASS(LoadScene)

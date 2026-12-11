@@ -157,7 +157,6 @@
     <ClInclude Include="gameobject\player.h" />
     <ClInclude Include="gameobject\wall.h" />
     <ClInclude Include="main.h" />
-    <ClInclude Include="scene\CreditScene.h" />
     <ClInclude Include="scene\OptionsScene.h" />
     <ClInclude Include="scene\MenuUi.h" />
     <ClInclude Include="scene\DojoScene.h" />
@@ -165,9 +164,11 @@
     <ClInclude Include="scene\NightHall.h" />
     <ClInclude Include="scene\NightLight.h" />
     <ClInclude Include="scene\ResultScene.h" />
-    <ClInclude Include="scene\StartupScene.h" />
     <ClInclude Include="scene\TitleScene.h" />
+    <ClInclude Include="scene\TitleHeroFraming.h" />
+    <ClInclude Include="scene\FrontStage.h" />
     <ClInclude Include="scene\DevTitleScene.h" />
+    <ClInclude Include="scene\TitleStageScene.h" />
     <ClInclude Include="scene\TitleNinjaMesh.h" />
     <ClInclude Include="scene\WallScene.h" />
     <ClInclude Include="scene\WorldScanScene.h" />
@@ -176,6 +177,8 @@
     <ClInclude Include="scene\PlayerMesh.h" />
     <ClInclude Include="scene\LaneDemo.h" />
     <ClInclude Include="scene\DemoSelectScene.h" />
+    <ClInclude Include="scene\DojoPreload.h" />
+    <ClInclude Include="scene\LoadScene.h" />
     <ClInclude Include="scene\SceneBloom.h" />
     <ClInclude Include="system\GameSettings.h" />
     <ClInclude Include="system\AimOrientation.h" />
@@ -183,6 +186,7 @@
     <ClInclude Include="system\BoneCombMatrix.h" />
     <ClInclude Include="system\BoxDrawer.h" />
     <ClInclude Include="system\C3DShape.h" />
+    <ClInclude Include="system\Audio.h" />
     <ClInclude Include="system\camera.h" />
     <ClInclude Include="system\CAnimationData.h" />
     <ClInclude Include="system\CAnimationMesh.h" />
@@ -253,22 +257,23 @@
     <ClCompile Include="gameobject\player.cpp" />
     <ClCompile Include="gameobject\wall.cpp" />
     <ClCompile Include="main.cpp" />
-    <ClCompile Include="scene\CreditScene.cpp" />
     <ClCompile Include="scene\OptionsScene.cpp" />
     <ClCompile Include="scene\NightHall.cpp" />
     <ClCompile Include="scene\DojoScene.cpp" />
     <ClCompile Include="scene\ShadowScene.cpp" />
     <ClCompile Include="scene\ResultScene.cpp" />
-    <ClCompile Include="scene\StartupScene.cpp" />
     <ClCompile Include="scene\TitleScene.cpp" />
     <ClCompile Include="scene\DevTitleScene.cpp" />
+    <ClCompile Include="scene\TitleStageScene.cpp" />
     <ClCompile Include="scene\WallScene.cpp" />
     <ClCompile Include="scene\WorldScanScene.cpp" />
     <ClCompile Include="scene\BackroomsScene.cpp" />
     <ClCompile Include="scene\LaneScene.cpp" />
     <ClCompile Include="scene\DemoSelectScene.cpp" />
+    <ClCompile Include="scene\LoadScene.cpp" />
     <ClCompile Include="scene\SceneBloom.cpp" />
     <ClCompile Include="system\AssimpPerse.cpp" />
+    <ClCompile Include="system\Audio.cpp" />
     <ClCompile Include="system\BoneCombMatrix.cpp" />
     <ClCompile Include="system\BoxDrawer.cpp" />
     <ClCompile Include="system\C3DShape.cpp" />
@@ -339,6 +344,18 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </FxCompile>
     <FxCompile Include="shader\vertexLightingOneSkinVS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="shader\playerSkinVS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="shader\playerSkinWindowVS.hlsl">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>

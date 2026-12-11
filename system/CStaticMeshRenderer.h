@@ -4,6 +4,7 @@
 #include	"CMeshRenderer.h"
 #include	"CTexture.h"
 #include    "CMaterial.h"
+#include	<string>
 
 class CStaticMeshRenderer : public CMeshRenderer 
 {
@@ -14,5 +15,7 @@ class CStaticMeshRenderer : public CMeshRenderer
 public:	
 	bool Init(CStaticMesh& mesh);
 	void Draw();
+	bool EnsureDiffuseFromFile(const std::string& path);
 	void ApplyMenuHeroMaterials();
+	void ApplyStageMaterials();
 };

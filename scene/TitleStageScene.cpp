@@ -6,7 +6,6 @@
 #include "../system/Inputmanager.h"
 #include "../system/scenemanager.h"
 #include "../system/renderer.h"
-#include "../system/BoxDrawer.h"
 #include "../system/SphereDrawer.h"
 #include "../system/DebugUI.h"
 #include "../system/CPolar3D.h"
@@ -24,7 +23,10 @@ namespace {
 void TitleStageScene::init()
 {
 	m_timeSec = 0.0f;
-	BoxDrawerInit();
+	m_saveNote[0] = '\0';
+	if (LoadTitleHeroFraming(m_tune)) {
+		snprintf(m_saveNote, sizeof(m_saveNote), "Loaded %s", kTitleHeroFile);
+	}
 	SphereDrawerInit();
 	m_camera.SetUP(Vector3(0.0f, 1.0f, 0.0f));
 	m_camera.SetClipPlanes(0.08f, 120.0f);
@@ -42,7 +44,7 @@ void TitleStageScene::init()
 	Vector3 look(
 		m_tune.heroX + m_tune.lookatXOffset,
 		m_tune.lookatY,
-		m_tune.heroZ);
+		m_tune.heroZ + m_tune.lookatZOffset);
 	m_camera.SetPosition(Vector3(m_tune.camX, m_tune.camY, m_tune.camZ));
 	m_camera.SetLookat(look);
 	m_camera.Update();
@@ -67,17 +69,17 @@ void TitleStageScene::SyncPolarFromCamera()
 	const Vector3 look(
 		m_tune.heroX + m_tune.lookatXOffset,
 		m_tune.lookatY,
-		m_tune.heroZ);
+		m_tune.heroZ + m_tune.lookatZOffset);
 	const Vector3 pos = m_camera.GetPosition();
 	const Vector3 dir = pos - look;
-	m_tune.orbitRadius = dir.Length();
-	if (m_tune.orbitRadius < 0.05f) {
-		m_tune.orbitRadius = 0.05f;
+	m_orbitRadius = dir.Length();
+	if (m_orbitRadius < 0.05f) {
+		m_orbitRadius = 0.05f;
 	}
-	m_tune.orbitElevation = std::atan2(
+	m_orbitElevation = std::atan2(
 		std::sqrt(dir.x * dir.x + dir.z * dir.z),
 		dir.y);
-	m_tune.orbitAzimuth = std::atan2(dir.x, dir.z);
+	m_orbitAzimuth = std::atan2(dir.x, dir.z);
 }
 
 void TitleStageScene::ApplyCameraFromTune(float timeSec)
@@ -88,7 +90,7 @@ void TitleStageScene::ApplyCameraFromTune(float timeSec)
 	m_camera.SetLookat(Vector3(
 		m_tune.heroX + m_tune.lookatXOffset,
 		m_tune.lookatY,
-		m_tune.heroZ));
+		m_tune.heroZ + m_tune.lookatZOffset));
 	m_camera.Update();
 }
 
@@ -149,7 +151,7 @@ void TitleStageScene::update(uint64_t deltatime)
 	if (dt > 0.05f) {
 		dt = 0.05f;
 	}
-	if (!m_tune.pauseAnim) {
+	if (!m_pauseAnim) {
 		m_timeSec += dt;
 	}
 
@@ -160,12 +162,12 @@ void TitleStageScene::update(uint64_t deltatime)
 	}
 
 	if (TitleNinjaHero().ready) {
-		UpdateTitleNinjaMesh(m_tune.pauseAnim ? 0.0f : dt);
+		UpdateTitleNinjaMesh(m_pauseAnim ? 0.0f : dt);
 	}
 
 	TitleNinjaHeroState& hero = TitleNinjaHero();
 	if (hero.ready) {
-		hero.scale = m_baseHeroScale * m_tune.heroScaleMul;
+		hero.scale = m_baseHeroScale * m_heroScaleMul;
 	}
 
 	if (m_flyCamera) {
@@ -176,22 +178,18 @@ void TitleStageScene::update(uint64_t deltatime)
 	}
 
 	m_camera.Update();
-
-	ImGui::Begin("Title hero stage");
-	DrawTunePanel();
-	ImGui::End();
 }
 
 void TitleStageScene::DrawTunePanel()
 {
-	ImGui::TextUnformatted("Ship title hero staging (same mesh, light, idle).");
+	ImGui::TextUnformatted("Hero editor. Sliders move X/Z and turn yaw on the title camera.");
 	ImGui::TextUnformatted("Fly: hold RMB + WASD/QE. Shift = faster. Esc/F10 = back to title.");
 	ImGui::Separator();
 
 	bool changed = false;
 	changed |= ImGui::Checkbox("Fly camera (WASD)", &m_flyCamera);
-	changed |= ImGui::Checkbox("Pause idle anim", &m_tune.pauseAnim);
-	changed |= ImGui::Checkbox("Preview menu overlay", &m_tune.previewMenu);
+	changed |= ImGui::Checkbox("Pause idle anim", &m_pauseAnim);
+	changed |= ImGui::Checkbox("Preview menu overlay", &m_previewMenu);
 
 	ImGui::Separator();
 	ImGui::TextUnformatted("Hero");
@@ -208,7 +206,7 @@ void TitleStageScene::DrawTunePanel()
 		m_tune.heroYaw += kPi;
 		changed = true;
 	}
-	changed |= ImGui::SliderFloat("scale multiplier", &m_tune.heroScaleMul, 0.35f, 2.5f, "%.2f");
+	changed |= ImGui::SliderFloat("scale multiplier", &m_heroScaleMul, 0.35f, 2.5f, "%.2f");
 
 	ImGui::Separator();
 	ImGui::TextUnformatted("Camera (slider mode when fly off)");
@@ -216,21 +214,22 @@ void TitleStageScene::DrawTunePanel()
 	changed |= ImGui::SliderFloat("cam Y", &m_tune.camY, -2.0f, 8.0f, "%.2f");
 	changed |= ImGui::SliderFloat("cam Z", &m_tune.camZ, -20.0f, 12.0f, "%.2f");
 	changed |= ImGui::SliderFloat("lookat X offset", &m_tune.lookatXOffset, -2.0f, 2.0f, "%.2f");
+	changed |= ImGui::SliderFloat("lookat Z offset", &m_tune.lookatZOffset, -2.0f, 2.0f, "%.2f");
 	changed |= ImGui::SliderFloat("lookat Y", &m_tune.lookatY, 0.0f, 3.5f, "%.2f");
 	changed |= ImGui::SliderFloat("FOV deg", &m_tune.camFovDegrees, 12.0f, 70.0f, "%.1f");
 	changed |= ImGui::SliderFloat("cam drift", &m_tune.camDrift, 0.0f, 0.5f, "%.3f");
 
 	ImGui::Separator();
 	ImGui::TextUnformatted("Orbit around lookat (disables fly until Apply orbit)");
-	changed |= ImGui::SliderFloat("orbit radius", &m_tune.orbitRadius, 0.2f, 25.0f, "%.2f");
-	changed |= ImGui::SliderFloat("orbit elevation", &m_tune.orbitElevation, -kPi, kPi, "%.3f");
-	changed |= ImGui::SliderFloat("orbit azimuth", &m_tune.orbitAzimuth, -kPi, kPi, "%.3f");
+	changed |= ImGui::SliderFloat("orbit radius", &m_orbitRadius, 0.2f, 25.0f, "%.2f");
+	changed |= ImGui::SliderFloat("orbit elevation", &m_orbitElevation, -kPi, kPi, "%.3f");
+	changed |= ImGui::SliderFloat("orbit azimuth", &m_orbitAzimuth, -kPi, kPi, "%.3f");
 	if (ImGui::Button("Apply orbit to camera")) {
 		const Vector3 target(
 			m_tune.heroX + m_tune.lookatXOffset,
 			m_tune.lookatY,
-			m_tune.heroZ);
-		CPolor3D polar(m_tune.orbitRadius, m_tune.orbitElevation, m_tune.orbitAzimuth);
+			m_tune.heroZ + m_tune.lookatZOffset);
+		CPolor3D polar(m_orbitRadius, m_orbitElevation, m_orbitAzimuth);
 		const Vector3 pos = polar.ToCartesian() + target;
 		m_tune.camX = pos.x;
 		m_tune.camY = pos.y;
@@ -255,6 +254,9 @@ void TitleStageScene::DrawTunePanel()
 	if (!m_flyCamera && changed) {
 		ApplyCameraFromTune(m_timeSec);
 	}
+	if (changed) {
+		m_saveNote[0] = '\0';
+	}
 
 	ImGui::Separator();
 	char buf[640];
@@ -267,10 +269,11 @@ void TitleStageScene::DrawTunePanel()
 		"constexpr float kCamX = %.2ff;\n"
 		"constexpr float kCamY = %.2ff;\n"
 		"constexpr float kCamZ = %.2ff;\n"
+		"constexpr float kCamDrift = %.3ff;\n"
 		"constexpr float kLookatXOffset = %.2ff;\n"
+		"constexpr float kLookatZOffset = %.2ff;\n"
 		"constexpr float kLookatY = %.2ff;\n"
 		"constexpr float kCamFovDegrees = %.1ff;\n"
-		"constexpr float kCamDrift = %.3ff;\n"
 		"// scale: base %.3f x mul %.2f -> set kTargetHeightM in TitleNinjaMesh.h",
 		m_tune.heroX,
 		m_tune.heroZ,
@@ -279,16 +282,29 @@ void TitleStageScene::DrawTunePanel()
 		m_tune.camX,
 		m_tune.camY,
 		m_tune.camZ,
+		m_tune.camDrift,
 		m_tune.lookatXOffset,
+		m_tune.lookatZOffset,
 		m_tune.lookatY,
 		m_tune.camFovDegrees,
-		m_tune.camDrift,
 		m_baseHeroScale,
-		m_tune.heroScaleMul);
-	ImGui::TextUnformatted("Paste into scene/TitleScene.cpp:");
+		m_heroScaleMul);
+	ImGui::TextUnformatted("Paste into scene/TitleScene.cpp, or Save (no rebuild):");
 	ImGui::InputTextMultiline("##titleframing", buf, sizeof(buf), ImVec2(-1, 180), ImGuiInputTextFlags_ReadOnly);
+	if (ImGui::Button("Save")) {
+		if (SaveTitleHeroFraming(m_tune)) {
+			snprintf(m_saveNote, sizeof(m_saveNote), "Saved %s", kTitleHeroFile);
+		}
+		else {
+			snprintf(m_saveNote, sizeof(m_saveNote), "Save failed");
+		}
+	}
+	ImGui::SameLine();
 	if (ImGui::Button("Copy to clipboard")) {
 		ImGui::SetClipboardText(buf);
+	}
+	if (m_saveNote[0] != '\0') {
+		ImGui::TextUnformatted(m_saveNote);
 	}
 }
 
@@ -302,14 +318,10 @@ void TitleStageScene::draw(uint64_t)
 		Color(0.92f, 0.90f, 0.82f, 1.0f),
 		-8.0f, 5.5f, 8.0f,
 		Color(0.35f, 0.40f, 0.58f, 1.0f));
-	BoxDrawerDraw(
-		40.0f, 0.25f, 24.0f,
-		Color(0.08f, 0.09f, 0.14f, 1.0f),
-		2.0f, -0.12f, 0.0f);
 
 	DrawTitleNinjaMesh(m_tune.heroX, m_tune.heroFoot, m_tune.heroZ, m_tune.heroYaw);
 
-	if (m_tune.previewMenu) {
+	if (m_previewMenu) {
 		MenuDrawLeftVignette(0.52f, 0.68f);
 		MenuDrawRightGlow(0.35f, 0.24f);
 
@@ -336,4 +348,8 @@ void TitleStageScene::draw(uint64_t)
 		}
 		ImGui::End();
 	}
+
+	ImGui::Begin("Title hero stage");
+	DrawTunePanel();
+	ImGui::End();
 }

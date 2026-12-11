@@ -1,77 +1,103 @@
 #include "OptionsScene.h"
-#include "NightHall.h"
-#include "NightLight.h"
+#include "FrontStage.h"
 #include "MenuUi.h"
 #include "../system/GameSettings.h"
 #include "../system/imgui/imgui.h"
 #include "../system/Inputmanager.h"
 #include "../system/scenemanager.h"
-#include "../system/renderer.h"
-#include "../system/BoxDrawer.h"
 #include "../system/DebugUI.h"
-#include "../Application.h"
+#include "../system/Audio.h"
+#include <cmath>
 #include <dinput.h>
+
+namespace {
+	constexpr int kMenuCount = 2;
+
+	void ConfirmMenu(int select)
+	{
+		if (select == 0) {
+			GameSettings::Get().Reset();
+			return;
+		}
+		SceneManager::Request("TitleScene");
+	}
+}
 
 void OptionsScene::init()
 {
-	BoxDrawerInit();
-	m_focus = 0;
-	m_camera.SetPosition(Vector3(0.0f, 10.0f, -38.0f));
-	m_camera.SetLookat(Vector3(0.0f, 2.0f, 1.0f));
-	m_camera.SetUP(Vector3(0.0f, 1.0f, 0.0f));
-	m_camera.Init();
+	m_focus = 1;
+	m_timeSec = 0.0f;
+	InitFrontStage(m_camera, m_framing);
 }
 
-void OptionsScene::update(uint64_t)
+void OptionsScene::update(uint64_t deltatime)
 {
-	Renderer::SetClearColor(0.03f, 0.035f, 0.08f);
-	m_camera.Update();
+	float dt = FrontDeltaSeconds(deltatime);
+	m_timeSec += dt;
+	UpdateFrontStage(m_camera, m_framing, m_timeSec, dt);
 
 	auto& input = CInputManager::GetInstance();
 	if (input.IsKeyTriggered(DIK_ESCAPE)) {
+		Audio::Get().Play(AudioPath::UiBack, 0.45f);
 		SceneManager::Request("TitleScene");
+		return;
+	}
+	if (input.IsKeyTriggered(DIK_W) || input.IsKeyTriggered(DIK_UP)) {
+		m_focus = (m_focus + kMenuCount - 1) % kMenuCount;
+	}
+	if (input.IsKeyTriggered(DIK_S) || input.IsKeyTriggered(DIK_DOWN)) {
+		m_focus = (m_focus + 1) % kMenuCount;
+	}
+	if (input.IsKeyTriggered(DIK_RETURN) || input.IsKeyTriggered(DIK_NUMPADENTER)) {
+		Audio::Get().Play(AudioPath::UiOk, 0.5f);
+		ConfirmMenu(m_focus);
 	}
 }
 
 void OptionsScene::draw(uint64_t)
 {
-	ApplyTitleLight();
-	m_camera.Draw();
-	DrawNightHall();
+	DrawFrontStage(m_camera, m_framing);
 
-	GameSettings& opt = GameSettings::Get();
-
-	const MenuPanel panel = MenuFitPanel(640.0f, 500.0f, 0.5f);
-	MenuSetPanel(panel);
-	ImGui::Begin("##OptionsMenu", nullptr,
-		ImGuiWindowFlags_NoDecoration |
-		ImGuiWindowFlags_NoBackground |
-		ImGuiWindowFlags_NoMove);
+	MenuBeginCinematic("##OptionsMenu");
+	const CinematicMenuLayout layout = MenuCinematicLayout();
+	const float titleTop = layout.y + 8.0f;
 
 	if (ImFont* titleFont = DebugUI::GetTitleFont()) {
 		ImGui::PushFont(titleFont);
 	}
-	MenuDrawCentered("OPTIONS", ImVec4(0.95f, 0.82f, 0.38f, 1.0f));
+	ImGui::SetCursorScreenPos(ImVec2(layout.x, titleTop));
+	MenuDrawSpacedTitle("O P T I O N S", ImVec4(0.96f, 0.96f, 0.94f, 1.0f), 6.0f);
 	if (DebugUI::GetTitleFont()) {
 		ImGui::PopFont();
 	}
 
-	ImGui::Dummy(ImVec2(0.0f, 8.0f));
-	MenuDrawSettings(opt);
-	ImGui::Dummy(ImVec2(0.0f, 12.0f));
-
-	int dummy = m_focus;
-	MenuPushButtonStyle();
-	if (MenuDrawButton("Reset defaults", 0, &dummy, 1.0f, 220.0f, 34.0f)) {
-		opt.Reset();
+	if (ImFont* menuFont = DebugUI::GetMenuFont()) {
+		ImGui::PushFont(menuFont);
 	}
-	if (MenuDrawButton("Title", 1, &dummy, 1.0f, 220.0f, 34.0f)) {
-		SceneManager::Request("TitleScene");
-	}
-	MenuPopButtonStyle();
-	m_focus = dummy;
 
-	MenuDrawCentered("Esc    Click", ImVec4(0.50f, 0.48f, 0.42f, 1.0f));
+	ImGui::SetCursorScreenPos(ImVec2(layout.x, titleTop + 72.0f));
+	ImGui::BeginChild("##OptionsBody", ImVec2(layout.width, 250.0f), ImGuiChildFlags_None, ImGuiWindowFlags_NoBackground);
+	ImGui::PushItemWidth(layout.width);
+	MenuDrawSettings(GameSettings::Get());
+	ImGui::PopItemWidth();
+	ImGui::EndChild();
+
+	float rowY = titleTop + 340.0f;
+	float pulse = 0.72f + 0.28f * (sinf(m_timeSec * 4.0f) * 0.5f + 0.5f);
+	const char* rows[] = { "RESET", "TITLE" };
+	for (int i = 0; i < kMenuCount; ++i) {
+		if (MenuDrawCinematicRow(rows[i], i, &m_focus, pulse, layout, rowY)) {
+			ConfirmMenu(i);
+		}
+		rowY += layout.rowH;
+	}
+
+	float sh = static_cast<float>(Application::GetHeight());
+	ImGui::SetCursorScreenPos(ImVec2(layout.x, sh - 28.0f));
+	ImGui::TextColored(ImVec4(0.42f, 0.42f, 0.40f, 1.0f), "W/S  Enter  Esc: Title");
+	if (DebugUI::GetMenuFont()) {
+		ImGui::PopFont();
+	}
 	ImGui::End();
 }
 

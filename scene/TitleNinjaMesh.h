@@ -55,9 +55,11 @@ namespace {
 	const char* kTitleNinjaGlbPath = "assets/model/ninja_anim/ninja.glb";
 	constexpr std::uintmax_t kMinUsableFbxBytes = 64 * 1024;
 	const char* kTitleNinjaTextureDir = "assets/model/ninja_anim/";
+	const char* kTitleNinjaDiffuse = "assets/model/ninja_anim/Ch24_1001_Diffuse.png";
 	const char* kTitleNinjaAnimKey = "title_ninja";
 	constexpr float kTargetHeightM = 3.85f;
-	constexpr float kFbxYawOffset = 1.5707963f + 3.14159265f;
+	// Mixamo rest pose faces +Z. +90° yaw turns the chest toward the title camera.
+	constexpr float kFbxYawOffset = 1.5707963f;
 	constexpr float kGlbStandPitchX = -1.5707963f;
 	constexpr float kGlbFaceYaw = 3.14159265f;
 	constexpr float kMenuAnimFps = 30.0f;
@@ -200,6 +202,7 @@ namespace {
 		if (!renderer->Init(*mesh)) {
 			return false;
 		}
+		renderer->EnsureDiffuseFromFile(kTitleNinjaDiffuse);
 		renderer->ApplyMenuHeroMaterials();
 		MeshManager::RegisterMesh<CStaticMesh>(kTitleNinjaStaticMeshId, std::move(mesh));
 		MeshManager::RegisterMeshRenderer<CStaticMeshRenderer>(
@@ -297,7 +300,7 @@ inline void EnsureTitleNinjaMesh()
 		return;
 	}
 
-	mesh->PrepareMenuHeroMaterials();
+	mesh->PrepareMenuHeroMaterials(kTitleNinjaDiffuse);
 	float height = 0.0f;
 	FitTitleNinjaHeroBounds(mesh->GetVertices(), false, 0.0f, hero.minY, height);
 	hero.scale = (height > 0.001f) ? (kTargetHeightM / height) : 1.0f;

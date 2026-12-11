@@ -44,6 +44,7 @@ public:
 private:
 	void DrawSight();
 	void FaceToward(float x, float z);
+	void RememberHome(float x, float z, float lookX, float lookZ, bool patrol);
 	bool MoveToward(float x, float z, float speed, float dt);
 
 	enum class Mode {
@@ -62,6 +63,13 @@ private:
 	float m_noiseZ = 0.0f;
 	float m_holdX = 0.0f;
 	float m_holdZ = 0.0f;
+	float m_homeX = 0.0f;
+	float m_homeZ = 0.0f;
+	float m_homeLookX = 0.0f;
+	float m_homeLookZ = 0.0f;
+	bool m_hasHome = false;
+	bool m_homePatrol = false;
+	bool m_returning = false;
 	bool m_holdLook = false;
 	float m_suspicion = 0.0f;
 	bool m_wasAlerted = false;

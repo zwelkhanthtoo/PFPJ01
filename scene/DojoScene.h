@@ -30,11 +30,11 @@ private:
 	std::unique_ptr<guard> m_guard;
 	enum Beat {
 		Move,
+		Scan,
 		Wood,
 		Crouch,
 		Cover,
 		Tile,
-		Scan,
 		Door,
 	};
 
@@ -42,6 +42,7 @@ private:
 	float m_camX = -12.0f;
 	float m_camKick = 0.0f;
 	Beat m_beat = Beat::Move;
+	bool m_patrol = false;
 	int m_beatLoud = 0;
 	int m_beatScan = 0;
 	bool m_beatTile = false;
@@ -96,6 +97,13 @@ private:
 	bool m_tileFired = false;
 	bool m_tileEver = false;
 	bool m_alerted = false;
+	bool m_alertHeard = false;
+	bool m_wasCrouch = false;
+	bool m_finishSent = false;
+	float m_quietCool = 0.0f;
+	float m_guardWalk = 0.0f;
+	float m_guardLastX = 0.0f;
+	float m_guardLastZ = 0.0f;
 	PauseMenu m_pause;
 	StepRing m_rings[5]{};
 	WorldScanParams m_scan{};
@@ -105,12 +113,14 @@ private:
 	bool m_scanLive = false;
 	bool m_seenTurn = false;
 	float m_seenHold = -1.0f;
+	float m_postLock = 0.0f;
+	Vector3 m_doorStart{ 10.2f, 0.9f, -0.4f };
 
 	void CheckFinish();
 	bool SeenNow() const;
 	bool PlaySeen(float dt);
 	void BeginBeat(Beat beat);
-	void SendGuardToPost();
+	void SendGuardToPost(bool snap);
 	void UpdateBeat(float dt);
 	void RewindBeat(const char* coach);
 	void ClampBeat();

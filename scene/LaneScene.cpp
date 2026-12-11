@@ -1275,6 +1275,7 @@ void LaneScene::update(uint64_t deltatime)
 	Renderer::SetClearColor(0.04f + alert * 0.08f, 0.045f, 0.07f);
 
 	UpdatePlayer(dt);
+	UpdatePlayerMesh(dt);
 	UpdateNoise(dt);
 	UpdateScan(dt);
 	TryCastScan();
