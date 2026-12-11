@@ -167,6 +167,8 @@
     <ClInclude Include="scene\ResultScene.h" />
     <ClInclude Include="scene\StartupScene.h" />
     <ClInclude Include="scene\TitleScene.h" />
+    <ClInclude Include="scene\DevTitleScene.h" />
+    <ClInclude Include="scene\TitleNinjaMesh.h" />
     <ClInclude Include="scene\WallScene.h" />
     <ClInclude Include="scene\WorldScanScene.h" />
     <ClInclude Include="scene\BackroomsScene.h" />
@@ -259,6 +261,7 @@
     <ClCompile Include="scene\ResultScene.cpp" />
     <ClCompile Include="scene\StartupScene.cpp" />
     <ClCompile Include="scene\TitleScene.cpp" />
+    <ClCompile Include="scene\DevTitleScene.cpp" />
     <ClCompile Include="scene\WallScene.cpp" />
     <ClCompile Include="scene\WorldScanScene.cpp" />
     <ClCompile Include="scene\BackroomsScene.cpp" />
@@ -336,6 +339,18 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </FxCompile>
     <FxCompile Include="shader\vertexLightingOneSkinVS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="shader\menuHeroOneSkinVS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="shader\menuHeroPS.hlsl">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>

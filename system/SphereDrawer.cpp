@@ -15,6 +15,12 @@ static CShader g_shader;
 
 void SphereDrawerInit() 
 {
+	static bool initialized = false;
+	if (initialized) {
+		return;
+	}
+	initialized = true;
+
 	g_mesh.Init(1, Color(1, 1, 1, 1), 50, 50);
 	g_renderer.Init(g_mesh);
 

@@ -40,6 +40,38 @@ inline void ApplyTitleLight()
 	Renderer::SetLight(light);
 }
 
+inline void ApplyMenuProtoLight()
+{
+	LIGHT light{};
+	light.Enable = TRUE;
+	Vector4 dir(-0.42f, -0.35f, -0.84f, 0.0f);
+	dir.Normalize();
+	light.Direction = dir;
+	light.Ambient = Color(0.22f, 0.23f, 0.30f, 1.0f);
+	light.Diffuse = Color(0.72f, 0.78f, 1.05f, 1.0f);
+	Renderer::SetLight(light);
+
+	ROOM_LAMPS lamps{};
+	lamps.posIntensity[0][0] = 5.5f;
+	lamps.posIntensity[0][1] = 3.0f;
+	lamps.posIntensity[0][2] = -2.5f;
+	lamps.posIntensity[0][3] = 3.2f;
+	lamps.colorRange[0][0] = 1.0f;
+	lamps.colorRange[0][1] = 0.78f;
+	lamps.colorRange[0][2] = 0.42f;
+	lamps.colorRange[0][3] = 14.0f;
+	lamps.posIntensity[1][0] = -10.0f;
+	lamps.posIntensity[1][1] = 2.0f;
+	lamps.posIntensity[1][2] = 6.0f;
+	lamps.posIntensity[1][3] = 0.35f;
+	lamps.colorRange[1][0] = 0.55f;
+	lamps.colorRange[1][1] = 0.62f;
+	lamps.colorRange[1][2] = 0.95f;
+	lamps.colorRange[1][3] = 18.0f;
+	lamps.shojiShadow = 0.0f;
+	Renderer::SetRoomLamps(lamps);
+}
+
 inline void ApplyResultLight(bool cleared)
 {
 	LIGHT light = MakeMoonLight(0.0f, 0.0f);

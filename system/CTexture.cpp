@@ -1,8 +1,54 @@
 #include	<iostream>
 #include	<fstream>
+#include	<vector>
+#include	<assimp/texture.h>
 #include	"CTexture.h"
 #include	"stb_image.h"
 #include	"renderer.h"
+
+namespace {
+	bool UploadRgba8(ComPtr<ID3D11ShaderResourceView>& srv, int& outWidth, int& outHeight,
+		const unsigned char* pixels, int width, int height)
+	{
+		if (pixels == nullptr || width <= 0 || height <= 0) {
+			return false;
+		}
+
+		ComPtr<ID3D11Texture2D> pTexture;
+		D3D11_TEXTURE2D_DESC desc{};
+		desc.Width = static_cast<UINT>(width);
+		desc.Height = static_cast<UINT>(height);
+		desc.MipLevels = 1;
+		desc.ArraySize = 1;
+		desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+		desc.SampleDesc.Count = 1;
+		desc.Usage = D3D11_USAGE_DEFAULT;
+		desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+
+		D3D11_SUBRESOURCE_DATA subResource{};
+		subResource.pSysMem = pixels;
+		subResource.SysMemPitch = static_cast<UINT>(width) * 4u;
+
+		ID3D11Device* device = Renderer::GetDevice();
+		if (device == nullptr) {
+			return false;
+		}
+
+		HRESULT hr = device->CreateTexture2D(&desc, &subResource, pTexture.GetAddressOf());
+		if (FAILED(hr)) {
+			return false;
+		}
+
+		hr = device->CreateShaderResourceView(pTexture.Get(), nullptr, srv.GetAddressOf());
+		if (FAILED(hr)) {
+			return false;
+		}
+
+		outWidth = width;
+		outHeight = height;
+		return true;
+	}
+}
 
 // u8�Ή�
 bool CTexture::Load(const std::u8string& filename)
@@ -34,31 +80,9 @@ bool CTexture::Load(const std::u8string& filename)
 		return false;
 	}
 
-	ComPtr<ID3D11Texture2D> pTexture;
-	D3D11_TEXTURE2D_DESC desc{};
-	desc.Width = m_width;
-	desc.Height = m_height;
-	desc.MipLevels = 1;
-	desc.ArraySize = 1;
-	desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-	desc.SampleDesc.Count = 1;
-	desc.Usage = D3D11_USAGE_DEFAULT;
-	desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-
-	D3D11_SUBRESOURCE_DATA subResource{};
-	subResource.pSysMem = pixels;
-	subResource.SysMemPitch = m_width * 4;
-
-	HRESULT hr = Renderer::GetDevice()->CreateTexture2D(&desc, &subResource, pTexture.GetAddressOf());
-	if (FAILED(hr)) {
-		stbi_image_free(pixels);
-		return false;
-	}
-
-	hr = Renderer::GetDevice()->CreateShaderResourceView(pTexture.Get(), nullptr, m_srv.GetAddressOf());
+	const bool uploaded = UploadRgba8(m_srv, m_width, m_height, pixels, m_width, m_height);
 	stbi_image_free(pixels);
-
-	return SUCCEEDED(hr);
+	return uploaded;
 }
 
 // �e�N�X�`�������[�h
@@ -130,57 +154,60 @@ bool CTexture::Load(const std::string& filename)
 // �e�N�X�`�������������烍�[�h
 bool CTexture::LoadFromFemory(const unsigned char* Data,int len) {
 
-	bool sts = true;
-	unsigned char* pixels;
+	if (Data == nullptr || len <= 0) {
+		return false;
+	}
 
-	// �摜�ǂݍ���
-	pixels = stbi_load_from_memory(Data, 
-		len, 
-		&m_width, 
-		&m_height, 
-		&m_bpp, 
+	unsigned char* pixels = stbi_load_from_memory(
+		Data,
+		len,
+		&m_width,
+		&m_height,
+		&m_bpp,
 		STBI_rgb_alpha);
 
-	// �e�N�X�`��2D���\�[�X����
-	ComPtr<ID3D11Texture2D> pTexture;
-
-	D3D11_TEXTURE2D_DESC desc;
-	ZeroMemory(&desc, sizeof(desc));
-
-	desc.Width = m_width;
-	desc.Height = m_height;
-	desc.MipLevels = 1;
-	desc.ArraySize = 1;
-	desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;			// RGBA
-	desc.SampleDesc.Count = 1;
-	desc.Usage = D3D11_USAGE_DEFAULT;
-	desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-	desc.CPUAccessFlags = 0;
-
-	D3D11_SUBRESOURCE_DATA subResource{};
-	subResource.pSysMem = pixels;
-	subResource.SysMemPitch = desc.Width * 4;			// RGBA = 4 bytes per pixel
-	subResource.SysMemSlicePitch = 0;
-
-	ID3D11Device* device = Renderer::GetDevice();
-
-	HRESULT hr = device->CreateTexture2D(&desc, &subResource, pTexture.GetAddressOf());
-	if (FAILED(hr)) {
-		stbi_image_free(pixels);
+	if (pixels == nullptr) {
 		return false;
 	}
 
-	// SRV����
-	hr = device->CreateShaderResourceView(pTexture.Get(), nullptr, m_srv.GetAddressOf());
-	if (FAILED(hr)) {
-		stbi_image_free(pixels);
-		return false;
-	}
-
-	// �s�N�Z���C���[�W���
+	const bool uploaded = UploadRgba8(m_srv, m_width, m_height, pixels, m_width, m_height);
 	stbi_image_free(pixels);
+	return uploaded;
+}
 
-	return true;
+bool CTexture::LoadFromAssimpEmbedded(const aiTexture* texture)
+{
+	if (texture == nullptr || texture->pcData == nullptr) {
+		return false;
+	}
+
+	// Height == 0: compressed blob (png/jpg). mWidth is the byte size.
+	if (texture->mHeight == 0) {
+		return LoadFromFemory(
+			reinterpret_cast<const unsigned char*>(texture->pcData),
+			static_cast<int>(texture->mWidth));
+	}
+
+	const int width = static_cast<int>(texture->mWidth);
+	const int height = static_cast<int>(texture->mHeight);
+	if (width <= 0 || height <= 0) {
+		return false;
+	}
+
+	const aiTexel* src = reinterpret_cast<const aiTexel*>(texture->pcData);
+	std::vector<unsigned char> rgba(static_cast<size_t>(width) * static_cast<size_t>(height) * 4u);
+	for (int y = 0; y < height; ++y) {
+		for (int x = 0; x < width; ++x) {
+			const aiTexel& texel = src[y * width + x];
+			unsigned char* dst = &rgba[static_cast<size_t>((y * width + x) * 4)];
+			dst[0] = texel.r;
+			dst[1] = texel.g;
+			dst[2] = texel.b;
+			dst[3] = texel.a;
+		}
+	}
+
+	return UploadRgba8(m_srv, m_width, m_height, rgba.data(), width, height);
 }
 
 // �e�N�X�`����GPU�ɃZ�b�g

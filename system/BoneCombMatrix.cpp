@@ -47,7 +47,7 @@ void BoneCombMatrix::Update()
 }
 
 // GPU‚ÉƒZƒbƒg
-void BoneCombMatrix::SetGPU() {
+void BoneCombMatrix::SetGPU() const {
 
 	ID3D11DeviceContext* devcontext;
 	devcontext = Renderer::GetDeviceContext();

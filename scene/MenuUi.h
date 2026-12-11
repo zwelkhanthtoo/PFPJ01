@@ -3,6 +3,7 @@
 #include "../system/GameSettings.h"
 #include "../Application.h"
 #include <algorithm>
+#include <cfloat>
 
 struct MenuPanel
 {
@@ -111,4 +112,120 @@ inline void MenuDrawSettings(GameSettings& opt)
 	ImGui::SliderFloat("Pulse radius", &opt.scanMaxRadius, 10.0f, 40.0f, "%.1f");
 
 	ImGui::PopStyleColor(4);
+}
+
+struct CinematicMenuLayout
+{
+	float x = 0.0f;
+	float y = 0.0f;
+	float width = 380.0f;
+	float rowH = 38.0f;
+};
+
+inline CinematicMenuLayout MenuCinematicLayout()
+{
+	float sw = static_cast<float>(Application::GetWidth());
+	float sh = static_cast<float>(Application::GetHeight());
+	CinematicMenuLayout layout;
+	layout.x = sw * 0.07f;
+	layout.y = sh * 0.15f;
+	layout.width = (std::min)(400.0f, sw * 0.36f);
+	layout.rowH = 38.0f;
+	return layout;
+}
+
+inline void MenuDrawRightGlow(float widthFrac = 0.42f, float alpha = 0.22f)
+{
+	float sw = static_cast<float>(Application::GetWidth());
+	float sh = static_cast<float>(Application::GetHeight());
+	ImDrawList* dl = ImGui::GetForegroundDrawList();
+	ImU32 warm = IM_COL32(90, 110, 160, static_cast<int>(255.0f * alpha));
+	ImU32 clear = IM_COL32(0, 0, 0, 0);
+	float x0 = sw * (1.0f - widthFrac);
+	dl->AddRectFilledMultiColor(ImVec2(x0, 0.0f), ImVec2(sw, sh), clear, warm, warm, clear);
+}
+
+inline void MenuDrawLeftVignette(float widthFrac = 0.48f, float alpha = 0.62f)
+{
+	float sw = static_cast<float>(Application::GetWidth());
+	float sh = static_cast<float>(Application::GetHeight());
+	ImDrawList* dl = ImGui::GetForegroundDrawList();
+	ImU32 dark = IM_COL32(4, 6, 14, static_cast<int>(255.0f * alpha));
+	ImU32 clear = IM_COL32(4, 6, 14, 0);
+	float w = sw * widthFrac;
+	dl->AddRectFilledMultiColor(ImVec2(0.0f, 0.0f), ImVec2(w, sh), dark, clear, clear, dark);
+}
+
+inline void MenuDrawCinematicPlate(const ImVec2& origin, float width, float height, bool selected)
+{
+	if (!selected) {
+		return;
+	}
+	ImDrawList* dl = ImGui::GetWindowDrawList();
+	const float slant = 16.0f;
+	const float padL = 10.0f;
+	float x0 = origin.x - padL;
+	float x1 = origin.x + width;
+	float y0 = origin.y - 3.0f;
+	float y1 = origin.y + height - 3.0f;
+	dl->AddQuadFilled(
+		ImVec2(x0, y0),
+		ImVec2(x1 + slant, y0),
+		ImVec2(x1, y1),
+		ImVec2(x0, y1),
+		IM_COL32(42, 46, 52, 210));
+	dl->AddRectFilled(ImVec2(x0, y0), ImVec2(x0 + 3.0f, y1), IM_COL32(242, 209, 96, 235));
+}
+
+inline bool MenuDrawCinematicRow(
+	const char* label,
+	int index,
+	int* select,
+	float pulse,
+	const CinematicMenuLayout& layout,
+	float rowY)
+{
+	bool selected = (select && *select == index);
+	ImVec2 origin(layout.x, rowY);
+	MenuDrawCinematicPlate(origin, layout.width, layout.rowH - 4.0f, selected);
+
+	ImGui::SetCursorScreenPos(ImVec2(layout.x, rowY));
+	ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+	ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.15f, 0.14f, 0.10f, 0.35f));
+	ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.25f, 0.20f, 0.08f, 0.45f));
+	if (selected) {
+		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 0.98f, 1.0f));
+	}
+	else {
+		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.78f, 0.78f, 0.76f, 0.92f));
+	}
+
+	bool clicked = ImGui::Button(label, ImVec2(layout.width, layout.rowH - 4.0f));
+	if (select && ImGui::IsItemHovered()) {
+		ImGuiIO& io = ImGui::GetIO();
+		if (io.MouseDelta.x != 0.0f || io.MouseDelta.y != 0.0f) {
+			*select = index;
+		}
+	}
+
+	ImGui::PopStyleColor(4);
+	return clicked;
+}
+
+inline void MenuDrawSpacedTitle(const char* text, ImVec4 color, float letterSpace = 6.0f)
+{
+	ImDrawList* dl = ImGui::GetWindowDrawList();
+	ImVec2 pos = ImGui::GetCursorScreenPos();
+	ImFont* font = ImGui::GetFont();
+	float fontSize = ImGui::GetFontSize();
+	float x = pos.x;
+	const char* p = text;
+	while (*p) {
+		char ch[2] = { *p, '\0' };
+		ImVec2 sz = font->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, ch);
+		dl->AddText(font, fontSize, ImVec2(x, pos.y), ImGui::ColorConvertFloat4ToU32(color), ch);
+		x += sz.x + ((*p == ' ') ? letterSpace * 0.35f : letterSpace);
+		++p;
+	}
+	ImGui::Dummy(ImVec2(x - pos.x, fontSize + 4.0f));
 }

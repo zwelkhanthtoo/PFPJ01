@@ -12,6 +12,7 @@ class CStaticMeshRenderer : public CMeshRenderer
 	std::vector<std::unique_ptr<CMaterial>> m_Materiales;
 
 public:	
-	void Init(CStaticMesh& mesh);
+	bool Init(CStaticMesh& mesh);
 	void Draw();
+	void ApplyMenuHeroMaterials();
 };

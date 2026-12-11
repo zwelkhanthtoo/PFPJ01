@@ -33,20 +33,13 @@ void Camera::Draw()
 
 	Renderer::SetViewMatrix(&m_viewmtx);
 
-	//プロジェクション行列の生成
-	constexpr float fieldOfView = DirectX::XMConvertToRadians(45.0f);    // 視野角
-	
 	float aspectRatio = static_cast<float>(Application::GetWidth()) / static_cast<float>(Application::GetHeight());	// アスペクト比	
-	float nearPlane = 1.0f;       // ニアクリップ
-	float farPlane = 10000.0f;      // ファークリップ
-
-	//プロジェクション行列の生成
 	m_projmtx =
 		DirectX::XMMatrixPerspectiveFovLH(
-			fieldOfView, 
+			m_fieldOfView,
 			aspectRatio, 
-			nearPlane, 
-			farPlane);	// 左手系にした　20230511 by suzuki.tomoki
+			m_nearPlane, 
+			m_farPlane);
 
 	// DIRECTXTKのメソッドは右手系　20230511 by suzuki.tomoki
 	// 右手系にすると３角形頂点が反時計回りになるので描画されなくなるので注意

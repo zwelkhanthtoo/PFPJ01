@@ -1,5 +1,6 @@
 #include	<cassert>
 #include	<iostream>
+#include	<string>
 #include	"CAnimationData.h"
 
 const aiScene* CAnimationData::LoadAnimation(const std::string filename, const std::string name)
@@ -8,10 +9,10 @@ const aiScene* CAnimationData::LoadAnimation(const std::string filename, const s
 	m_Animation[name] = m_importer.ReadFile(
 		filename.c_str(),
 		aiProcess_ConvertToLeftHanded);
-	assert(m_Animation[name]);
 
 	if (m_Animation[name] == nullptr) {
-		std::cout << " animation load error " << filename  << " " << m_importer.GetErrorString();
+		std::cout << " animation load error " << filename << " " << m_importer.GetErrorString();
+		return nullptr;
 	}
 
 	return m_Animation[name];
@@ -19,8 +20,12 @@ const aiScene* CAnimationData::LoadAnimation(const std::string filename, const s
 
 // 指定した名前のアニメーションデータを取得する
 aiAnimation* CAnimationData::GetAnimation(const char* name, int idx) {
-
-	aiAnimation* animation = m_Animation[name]->mAnimations[idx];
-
-	return animation;
+	auto it = m_Animation.find(std::string(name));
+	if (it == m_Animation.end() || !it->second || !it->second->mAnimations) {
+		return nullptr;
+	}
+	if (idx < 0 || static_cast<unsigned int>(idx) >= it->second->mNumAnimations) {
+		return nullptr;
+	}
+	return it->second->mAnimations[idx];
 }

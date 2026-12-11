@@ -139,7 +139,7 @@ namespace {
 	constexpr float kHallFloorH = 0.4f;
 	constexpr int kFloorTilesX = 12;
 	constexpr int kFloorTilesZ = 3;
-
+                                                 
 	void DrawDojoFloor()
 	{
 		float tileW = kHallFloorW / static_cast<float>(kFloorTilesX);

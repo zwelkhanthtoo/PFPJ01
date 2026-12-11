@@ -3,7 +3,7 @@
 #include "../system/IScene.h"
 #include "../system/camera.h"
 
-class TitleScene : public IScene 
+class TitleScene : public IScene
 {
 public:
 	TitleScene() = default;
@@ -15,8 +15,8 @@ public:
 private:
 	int m_select = 0;
 	float m_timeSec = 0.0f;
+	bool m_loadNinja = false;
 	Camera m_camera;
-
 };
 
 REGISTER_CLASS(TitleScene)

@@ -24,5 +24,5 @@ struct BoneCombMatrix : NonCopyable
 	void Update();
 
 	// GPU‚ÉƒZƒbƒg
-	void SetGPU();
+	void SetGPU() const;
 };

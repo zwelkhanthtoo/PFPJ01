@@ -3,26 +3,19 @@
 #include	"CStaticMesh.h"
 #include	"AssimpPerse.h"
 
-void CStaticMesh::Load(std::string filename, std::string texturedirectory)
+void CStaticMesh::FinishAssimpImport()
 {
-	std::vector<GM31::GE::myAssimp::SUBSET> subsets{};					// サブセット情報
-	std::vector<std::vector<GM31::GE::myAssimp::VERTEX>> vertices{};	// 頂点データ（メッシュ単位）
-	std::vector<std::vector<unsigned int>> indices{};					// インデックスデータ（メッシュ単位）
-	std::vector<GM31::GE::myAssimp::MATERIAL> materials{};				// マテリアル
-	std::vector<std::unique_ptr<CTexture>> embededtextures{};			// 内蔵テクスチャ群
+	std::vector<GM31::GE::myAssimp::SUBSET> subsets = GM31::GE::myAssimp::GetSubsets();
+	std::vector<std::vector<GM31::GE::myAssimp::VERTEX>> vertices = GM31::GE::myAssimp::GetVertices();
+	std::vector<std::vector<unsigned int>> indices = GM31::GE::myAssimp::GetIndices();
+	std::vector<GM31::GE::myAssimp::MATERIAL> materials = GM31::GE::myAssimp::GetMaterials();
 
-	// assimpを使用してモデルデータを取得
-	GM31::GE::myAssimp::GetModelData(filename, texturedirectory);
-
-	subsets = GM31::GE::myAssimp::GetSubsets();							// サブセット情報取得
-	vertices = GM31::GE::myAssimp::GetVertices();						// 頂点データ（メッシュ単位）
-	indices = GM31::GE::myAssimp::GetIndices();							// インデックスデータ（メッシュ単位）
-	materials = GM31::GE::myAssimp::GetMaterials();						// マテリアル情報取得
-
-	m_diffusetextures = GM31::GE::myAssimp::GetDiffuseTextures();		// ｄｉｆｆｕｓｅテクスチャ情報取得	
-
-	// 頂点データ作成
-	int meshidx = 0;
+	m_diffusetextures = GM31::GE::myAssimp::GetDiffuseTextures();
+	m_vertices.clear();
+	m_indices.clear();
+	m_subsets.clear();
+	m_materials.clear();
+	m_diffusetexturenames.clear();
 
 	for (const auto& mv : vertices)
 	{
@@ -42,7 +35,7 @@ void CStaticMesh::Load(std::string filename, std::string texturedirectory)
 				vertex.BoneName[i] = "";
 			}
 
-			for (int i = 0; i < v.bonecnt; i++) 
+			for (int i = 0; i < v.bonecnt; i++)
 			{
 				vertex.BoneIndex[i] = v.BoneIndex[i];
 				vertex.BoneWeight[i] = v.BoneWeight[i];
@@ -53,7 +46,6 @@ void CStaticMesh::Load(std::string filename, std::string texturedirectory)
 		}
 	}
 
-	// インデックスデータ作成
 	for (const auto& mi : indices)
 	{
 		for (auto& index : mi)
@@ -62,7 +54,6 @@ void CStaticMesh::Load(std::string filename, std::string texturedirectory)
 		}
 	}
 
-	// サブセットデータ作成
 	for (const auto& sub : subsets)
 	{
 		SUBSET subset{};
@@ -71,11 +62,10 @@ void CStaticMesh::Load(std::string filename, std::string texturedirectory)
 		subset.IndexBase = sub.IndexBase;
 		subset.IndexNum = sub.IndexNum;
 		subset.MtrlName = sub.mtrlname;
-		subset.MaterialIdx = sub.materialindex;					//	マテリアル配列のインデックス
+		subset.MaterialIdx = sub.materialindex;
 		m_subsets.emplace_back(subset);
 	}
 
-	// マテリアルデータ作成(表示のための)
 	for (const auto& m : materials)
 	{
 		MATERIAL material{};
@@ -99,8 +89,27 @@ void CStaticMesh::Load(std::string filename, std::string texturedirectory)
 	}
 
 	for (size_t i = 0; i < m_materials.size(); ++i) {
-		if (i >= m_diffusetextures.size() || !m_diffusetextures[i]) {
+		if (i >= m_diffusetextures.size() ||
+			!m_diffusetextures[i] ||
+			!m_diffusetextures[i]->IsLoaded()) {
 			m_materials[i].TextureEnable = FALSE;
 		}
 	}
+}
+
+void CStaticMesh::Load(std::string filename, std::string texturedirectory)
+{
+	GM31::GE::myAssimp::GetModelData(filename, texturedirectory);
+	FinishAssimpImport();
+}
+
+void CStaticMesh::LoadFastDisplay(std::string filename, std::string texturedirectory)
+{
+	GM31::GE::myAssimp::AssimpLoadOptions options{};
+	options.quietLogs = true;
+	options.loadBones = false;
+	options.lightweightImport = true;
+	options.skipDiffuseTextures = true;
+	GM31::GE::myAssimp::GetModelData(filename, texturedirectory, options);
+	FinishAssimpImport();
 }

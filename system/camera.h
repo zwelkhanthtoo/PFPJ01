@@ -13,6 +13,9 @@ protected:
 	Vector3		m_up = { 0,1,0 };		// アップベクトル			
 	Matrix4x4	m_viewmtx{};			// ビュー変換行列
 	Matrix4x4   m_projmtx{};			// プロジェクション行列
+	float m_nearPlane = 1.0f;
+	float m_farPlane = 10000.0f;
+	float m_fieldOfView = DirectX::XMConvertToRadians(45.0f);
 
 public:
 	virtual ~Camera(){}
@@ -28,6 +31,16 @@ public:
 	void SetPosition(const Vector3& position) { m_position = position; }
 	void SetLookat(const Vector3& position) { m_lookat = position; }
 	void SetUP(const Vector3& up) { m_up = up; }
+	void SetClipPlanes(float nearPlane, float farPlane)
+	{
+		m_nearPlane = nearPlane;
+		m_farPlane = farPlane;
+	}
+
+	void SetFieldOfViewDegrees(float degrees)
+	{
+		m_fieldOfView = DirectX::XMConvertToRadians(degrees);
+	}
 
 	void Draw2D() {
 		Renderer::SetWorldViewProjection2D();

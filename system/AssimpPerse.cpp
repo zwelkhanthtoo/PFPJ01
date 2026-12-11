@@ -2,6 +2,7 @@
 #include	<iostream>
 #include	<unordered_map>
 #include	<cassert>
+#include	<cstdlib>
 #include	<filesystem>
 #include	"CTexture.h"
 #include	"AssimpPerse.h"
@@ -13,6 +14,94 @@
 
 namespace GM31 {namespace GE {namespace {}
 namespace myAssimp{
+	bool g_assimpQuiet = false;
+
+	const aiTexture* ResolveEmbeddedTexture(const aiScene* scene, const char* path)
+	{
+		if (scene == nullptr || path == nullptr) {
+			return nullptr;
+		}
+		if (const aiTexture* embedded = scene->GetEmbeddedTexture(path)) {
+			return embedded;
+		}
+		if (path[0] == '*' && path[1] != '\0') {
+			const int index = std::atoi(path + 1);
+			if (index >= 0 && static_cast<unsigned int>(index) < scene->mNumTextures) {
+				return scene->mTextures[index];
+			}
+		}
+		return nullptr;
+	}
+
+	bool FindMaterialDiffusePath(aiMaterial* material, aiString& outPath)
+	{
+		const aiTextureType types[] = {
+			aiTextureType_DIFFUSE,
+			aiTextureType_UNKNOWN,
+		};
+		for (aiTextureType type : types) {
+			if (material->GetTextureCount(type) == 0) {
+				continue;
+			}
+			if (AI_SUCCESS == material->GetTexture(type, 0, &outPath)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	bool TryLoadDiffuseTexture(
+		const aiScene* scene,
+		const std::string& texturedirectory,
+		const std::string& texpath,
+		std::unique_ptr<CTexture>& outTexture)
+	{
+		if (const aiTexture* embedded = ResolveEmbeddedTexture(scene, texpath.c_str())) {
+			auto texture = std::make_unique<CTexture>();
+			if (texture->LoadFromAssimpEmbedded(embedded)) {
+				outTexture = std::move(texture);
+				return true;
+			}
+		}
+
+		const std::string fname = std::filesystem::path(texpath).filename().string();
+		for (unsigned int i = 0; i < scene->mNumTextures; ++i) {
+			const aiTexture* embedded = scene->mTextures[i];
+			if (embedded == nullptr || embedded->mFilename.length == 0) {
+				continue;
+			}
+			const std::string embeddedName =
+				std::filesystem::path(embedded->mFilename.C_Str()).filename().string();
+			if (_stricmp(embeddedName.c_str(), fname.c_str()) != 0) {
+				continue;
+			}
+			auto texture = std::make_unique<CTexture>();
+			if (texture->LoadFromAssimpEmbedded(embedded)) {
+				outTexture = std::move(texture);
+				return true;
+			}
+		}
+
+		const std::filesystem::path texDir = std::filesystem::path(texturedirectory);
+		const std::string candidates[] = {
+			utility::PathToUtf8String(texDir / std::filesystem::path(texpath)),
+			utility::PathToUtf8String(texDir / fname),
+			utility::PathToUtf8String(std::filesystem::path(texpath)),
+			utility::PathToUtf8String(std::filesystem::path(fname)),
+		};
+		for (const std::string& candidate : candidates) {
+			if (candidate.empty()) {
+				continue;
+			}
+			auto texture = std::make_unique<CTexture>();
+			if (texture->Load(candidate)) {
+				outTexture = std::move(texture);
+				return true;
+			}
+		}
+		return false;
+	}
+
 	std::vector<std::vector<VERTEX>> g_vertices{};				// ???_?f?[?^?i???b?V???P??j
 
 	std::vector<std::vector<unsigned int>> g_indices{};			// ?C???f?b?N?X?f?[?^?i???b?V???P??j
@@ -63,7 +152,9 @@ namespace myAssimp{
 		// ?{?[??????Q???????????{?[???????Z?b?g????
 		g_BoneDictionary[node->mName.C_Str()] = bone;
 
-		std::cout << node->mName.C_Str() << std::endl;
+		if (!g_assimpQuiet) {
+			std::cout << node->mName.C_Str() << std::endl;
+		}
 
 		for (unsigned int n = 0; n < node->mNumChildren; n++)
 		{
@@ -92,12 +183,14 @@ namespace myAssimp{
 //	ts 20260531		bone.armaturename = std::string(mesh->mBones[bidx]->mArmature->mName.C_Str());
 
 			// ?f?o?b?O?p
-			std::cout
-				<< "(" << bidx << ")"
-				<< bone.bonename
-				<< "(" << bone.meshname << ")"
-				<< "(" << bone.armaturename << ")"
-				<< std::endl;
+			if (!g_assimpQuiet) {
+				std::cout
+					<< "(" << bidx << ")"
+					<< bone.bonename
+					<< "(" << bone.meshname << ")"
+					<< "(" << bone.armaturename << ")"
+					<< std::endl;
+			}
 
 			// ?{?[???I?t?Z?b?g?s??èÔ
 			bone.OffsetMatrix = mesh->mBones[bidx]->mOffsetMatrix;
@@ -204,7 +297,7 @@ namespace myAssimp{
 	}
 
 	// ?}?e???A?????????????????????g?p????èÔ????
-	void GetMaterialData(const aiScene* pScene,std::string texturedirectory)
+	void GetMaterialData(const aiScene* pScene, std::string texturedirectory, const AssimpLoadOptions& options)
 	{
 		// ?}?e???A???????e?N?X?`???i?[?G???A??p?????
 		g_diffuseTextures.resize(pScene->mNumMaterials);
@@ -216,7 +309,9 @@ namespace myAssimp{
 
 			// ?}?e???A?????èÔ
 			std::string mtrlname = std::string(material->GetName().C_Str());
-			std::cout << mtrlname << std::endl;
+			if (!g_assimpQuiet) {
+				std::cout << mtrlname << std::endl;
+			}
 
 			// ?}?e???A?????
 			aiColor4D ambient;
@@ -263,66 +358,18 @@ namespace myAssimp{
 			// ????}?e???A????R????????f?B?t???[?Y?e?N?X?`?????????[?v
 			std::vector<std::string> texpaths{};
 
-			for (unsigned int t = 0; t < material->GetTextureCount(aiTextureType_DIFFUSE); t++)
-			{
-				aiString path{};
-
-				// t????e?N?X?`???p?X?èÔ
-				if (AI_SUCCESS == material->Get(AI_MATKEY_TEXTURE(aiTextureType_DIFFUSE, t), path))
-				{
-					// ?e?N?X?`???p?X?èÔ
-					std::string texpath = std::string(path.C_Str());
-					std::cout << texpath << std::endl;
-
+			if (!options.skipDiffuseTextures) {
+				aiString diffusePath{};
+				if (FindMaterialDiffusePath(material, diffusePath)) {
+					const std::string texpath = std::string(diffusePath.C_Str());
+					if (!g_assimpQuiet) {
+						std::cout << texpath << std::endl;
+					}
 					texpaths.push_back(texpath);
-					// ?????e?N?X?`???????????f????
-					if (auto tex = pScene->GetEmbeddedTexture(path.C_Str())) {
-
-						std::unique_ptr<CTexture> texture =std::make_unique<CTexture>();
-
-						// ?????e?N?X?`?????
-						bool sts = texture->LoadFromFemory(
-							(unsigned char*)tex->pcData,			// ???A?h???X
-							tex->mWidth);			// ?e?N?X?`???T?C?Y?i?????????????????T?C?Y?j	
-						if (sts) {
-							g_diffuseTextures[m] = std::move(texture);
-						}
-						std::cout << "Embedded" << std::endl;
-
+					std::unique_ptr<CTexture> texture;
+					if (TryLoadDiffuseTexture(pScene, texturedirectory, texpath, texture)) {
+						g_diffuseTextures[m] = std::move(texture);
 					}
-					else {
-						// ?O???e?N?X?`???t?@?C?????
-						std::unique_ptr<CTexture>	texture;
-						texture = std::make_unique<CTexture>();
-
-						const std::string fname = std::filesystem::path(texpath).filename().string();
-						const std::string candidates[] = {
-							texturedirectory + "/" + texpath,
-							texturedirectory + "/" + fname,
-							texpath,
-							fname
-						};
-						bool sts = false;
-						for (const std::string& texname : candidates) {
-							if (texture->Load(texname)) {
-								sts = true;
-								break;
-							}
-						}
-						if (sts) {
-							g_diffuseTextures[m] = std::move(texture);
-						}
-
-						std::cout << "other Embedded" << std::endl;
-					}
-				}
-				// ?f?B?t???[?Y?e?N?X?`?????????????
-				else
-				{
-					// ?O???e?N?X?`???t?@?C?????
-					std::unique_ptr<CTexture>	texture;
-					texture = std::make_unique<CTexture>();
-					g_diffuseTextures[m] = std::move(texture);
 				}
 			}
 
@@ -346,22 +393,26 @@ namespace myAssimp{
 
 	}
 
-	void GetModelData(std::string filename,std::string texturedirectory)
+	void GetModelData(std::string filename, std::string texturedirectory, AssimpLoadOptions options)
 	{
-		// ???{??p?X???Ffilesystem::path ?? UTF-8 string?i??????? utility ???????j
+		g_assimpQuiet = options.quietLogs;
+
 		const std::string srcUtf8 = utility::PathToUtf8String(filename);
 
-		// ?V?[?????\?z
 		Assimp::Importer importer;
 
-		// ?V?[???????\?z
-		const aiScene* pScene = importer.ReadFile(
-			srcUtf8.c_str(),
-//			aiProcess_ConvertToLeftHanded |	// ??????W?n????????
-//			aiProcess_Triangulate);			// ?O?p?`??????
-			aiProcessPreset_TargetRealtime_MaxQuality |
-			aiProcess_ConvertToLeftHanded |
-			aiProcess_PopulateArmatureData);		// 20231225???
+		unsigned int importFlags = aiProcessPreset_TargetRealtime_MaxQuality
+			| aiProcess_ConvertToLeftHanded
+			| aiProcess_PopulateArmatureData;
+		if (options.lightweightImport) {
+			importFlags = aiProcess_Triangulate
+				| aiProcess_JoinIdenticalVertices
+				| aiProcess_ConvertToLeftHanded
+				| aiProcess_GenNormals
+				| aiProcess_ImproveCacheLocality;
+		}
+
+		const aiScene* pScene = importer.ReadFile(srcUtf8.c_str(), importFlags);
 
 		if (pScene == nullptr)
 		{
@@ -378,8 +429,7 @@ namespace myAssimp{
 		g_BoneDictionary.clear();		//20240908
 		g_BonesPerMeshes.clear();		//20240908
 
-		// ?}?e???A?????èÔ
-		GetMaterialData(pScene,texturedirectory);
+		GetMaterialData(pScene, texturedirectory, options);
 
 		g_vertices.resize(pScene->mNumMeshes);
 
@@ -493,8 +543,23 @@ namespace myAssimp{
 			}
 		}
 
-		// ?{?[?????èÔ	
-		GetBone(pScene);
+		if (options.loadBones) {
+			GetBone(pScene);
+		}
+
+		if (!options.skipDiffuseTextures && pScene->mNumTextures == 1) {
+			for (unsigned int m = 0; m < pScene->mNumMaterials; ++m) {
+				if (g_diffuseTextures[m] && g_diffuseTextures[m]->IsLoaded()) {
+					continue;
+				}
+				auto texture = std::make_unique<CTexture>();
+				if (texture->LoadFromAssimpEmbedded(pScene->mTextures[0])) {
+					g_diffuseTextures[m] = std::move(texture);
+				}
+			}
+		}
+
+		g_assimpQuiet = false;
 	}
 
 	std::vector<SUBSET> GetSubsets() 

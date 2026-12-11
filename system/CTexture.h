@@ -6,6 +6,8 @@
 #include	<filesystem>
 #include	"NonCopyable.h"
 
+struct aiTexture;
+
 using Microsoft::WRL::ComPtr;
 
 // �e�N�X�`���������N���X
@@ -20,8 +22,11 @@ class CTexture : NonCopyable
 public:
 	bool Load(const std::string& filename);
 	bool LoadFromFemory(const unsigned char* data,int len);
+	bool LoadFromAssimpEmbedded(const struct aiTexture* texture);
 
 	bool Load(const std::u8string& filename);		// 20250711
+
+	bool IsLoaded() const { return m_srv != nullptr; }
 
 	void SetGPU();
 

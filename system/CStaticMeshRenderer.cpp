@@ -1,9 +1,11 @@
 #include "CStaticMeshRenderer.h"
 
-void CStaticMeshRenderer::Init(CStaticMesh& mesh)
+bool CStaticMeshRenderer::Init(CStaticMesh& mesh)
 {
 	// 頂点バッファとインデックスバッファを生成
-	CMeshRenderer::Init(mesh);
+	if (!CMeshRenderer::Init(mesh)) {
+		return false;
+	}
 
 	// サブセット情報取得
 	m_Subsets = mesh.GetSubsets();
@@ -27,6 +29,7 @@ void CStaticMeshRenderer::Init(CStaticMesh& mesh)
 		// マテリアルオブジェクトを配列に追加
 		m_Materiales.push_back(std::move(m));
 	}
+	return true;
 }
 
 void CStaticMeshRenderer::Draw()
@@ -47,7 +50,8 @@ void CStaticMeshRenderer::Draw()
 
 		if (m_Materiales[midx]->isDiffuseTextureEnable() &&
 			midx < m_DiffuseTextures.size() &&
-			m_DiffuseTextures[midx])
+			m_DiffuseTextures[midx] &&
+			m_DiffuseTextures[midx]->IsLoaded())
 		{
 			m_DiffuseTextures[midx]->SetGPU();
 		}
@@ -60,5 +64,23 @@ void CStaticMeshRenderer::Draw()
 			m_Subsets[i].IndexNum,
 			m_Subsets[i].IndexBase,
 			m_Subsets[i].VertexBase);
+	}
+}
+
+void CStaticMeshRenderer::ApplyMenuHeroMaterials()
+{
+	for (size_t i = 0; i < m_Materiales.size(); ++i) {
+		if (!m_Materiales[i]) {
+			continue;
+		}
+		const bool hasTexture =
+			i < m_DiffuseTextures.size() &&
+			m_DiffuseTextures[i] != nullptr &&
+			m_DiffuseTextures[i]->IsLoaded();
+		m_Materiales[i]->SetTextureRepeat(hasTexture ? TRUE : FALSE, 1.0f);
+		m_Materiales[i]->SetDiffuse(DirectX::XMFLOAT4(1.0f, 1.0f, 1.0f, 1.0f));
+		m_Materiales[i]->SetAmbient(DirectX::XMFLOAT4(0.42f, 0.44f, 0.50f, 1.0f));
+		m_Materiales[i]->SetEmission(DirectX::XMFLOAT4(0.04f, 0.04f, 0.05f, 1.0f));
+		m_Materiales[i]->Update();
 	}
 }

@@ -1,5 +1,6 @@
 #include	<iostream>
 #include	"CAnimationMesh.h"
+#include	"renderer.h"
 #include	"utility.h"
 
 void CAnimationMesh::SetCurentAnimation(aiAnimation * currentanimation) {
@@ -23,11 +24,28 @@ void CAnimationMesh::Draw()
 	m_StaticMeshRenderer.Draw();
 }
 
+void CAnimationMesh::PrepareMenuHeroMaterials()
+{
+	m_StaticMeshRenderer.ApplyMenuHeroMaterials();
+}
+
+bool CAnimationMesh::HasBoneChannel(const char* boneName) const
+{
+	if (boneName == nullptr) {
+		return false;
+	}
+	return m_BoneDictionary.find(boneName) != m_BoneDictionary.end();
+}
+
 
 void CAnimationMesh::Load(std::string filename, std::string texturedirectory) 
 {
 	// メッシュ読み込み
 	CStaticMesh::Load(filename, texturedirectory);
+
+	if (GetVertices().empty() || GetIndices().empty()) {
+		return;
+	}
 
 	// アニメーションデータ(ASSIMP用）
 	std::unordered_map<std::string, GM31::GE::myAssimp::BONE> assimp_BoneDictionary{};	// 20240714 DX化
@@ -65,7 +83,7 @@ void CAnimationMesh::Load(std::string filename, std::string texturedirectory)
 	m_AssimpNodeNameTree = GM31::GE::myAssimp::GetBoneNameTree();
 
 	// レンダラ初期化
-	m_StaticMeshRenderer.Init(*this);
+	(void)m_StaticMeshRenderer.Init(*this);
 
 }
 
@@ -141,6 +159,19 @@ void CAnimationMesh::Update(BoneCombMatrix& bonecombarray,int& CurrentFrame)
 	// アニメーションデータ取得
 	aiAnimation* animation = m_CurrentAnimation;
 
+	for (auto& entry : m_BoneDictionary) {
+		entry.second.AnimationMatrix = Matrix4x4::Identity;
+	}
+
+	if (animation == nullptr) {
+		UpdateBoneMatrix(&m_AssimpNodeNameTree, Matrix4x4::Identity);
+		for (const auto& bone : m_BoneDictionary) {
+			bonecombarray.ConstantBufferMemory.BoneCombMtx[bone.second.idx] =
+				bone.second.Matrix.Transpose();
+		}
+		return;
+	}
+
 	// ローカルポーズを生成
 	std::unordered_map<std::string, SRTQ> localpose;
 	BuildLocalPoseMap(
@@ -154,8 +185,11 @@ void CAnimationMesh::Update(BoneCombMatrix& bonecombarray,int& CurrentFrame)
 		const std::string& bonename = pair.first;   // ボーンの名前
 		SRTQ& srtq = pair.second;                   // 位置・回転・スケールの情報
 
-		// ノード名からボーン辞書を使ってassimpのボーン情報を取得
-		BONE* bone = &m_BoneDictionary[bonename];
+		auto boneIt = m_BoneDictionary.find(bonename);
+		if (boneIt == m_BoneDictionary.end()) {
+			continue;
+		}
+		BONE* bone = &boneIt->second;
 
 		Matrix4x4 scalemtx = Matrix4x4::CreateScale(srtq.scale);
 		Matrix4x4 rotmtx = Matrix4x4::CreateFromQuaternion(srtq.quat);
@@ -173,4 +207,19 @@ void CAnimationMesh::Update(BoneCombMatrix& bonecombarray,int& CurrentFrame)
 	{
 		bonecombarray.ConstantBufferMemory.BoneCombMtx[bone.second.idx] = bone.second.Matrix.Transpose();	// 20240714 DX化
 	}
+}
+
+void CAnimationMesh::ApplyRestPose(BoneCombMatrix& bonecombarray)
+{
+	for (auto& pair : m_BoneDictionary) {
+		pair.second.AnimationMatrix = Matrix4x4::Identity;
+	}
+	UpdateBoneMatrix(&m_AssimpNodeNameTree, Matrix4x4::Identity);
+	for (const auto& bone : m_BoneDictionary) {
+		const unsigned int idx = bone.second.idx;
+		if (idx < MAX_BONE) {
+			bonecombarray.ConstantBufferMemory.BoneCombMtx[idx] = bone.second.Matrix.Transpose();
+		}
+	}
+	bonecombarray.Update();
 }

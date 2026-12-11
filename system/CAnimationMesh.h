@@ -41,6 +41,13 @@ public:
 	// アニメーションの更新
 	void Update(BoneCombMatrix& bonecombarray, int& CurrentFrame);
 
+	// バインドポーズ（スキニング用）
+	void ApplyRestPose(BoneCombMatrix& bonecombarray);
+
 	// 描画
 	void Draw();
+
+	void PrepareMenuHeroMaterials();
+
+	bool HasBoneChannel(const char* boneName) const;
 };

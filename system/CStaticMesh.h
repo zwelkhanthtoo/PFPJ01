@@ -9,8 +9,13 @@
 
 class CStaticMesh : public CMesh {
 public:
-	void Load(std::string filename, std::string texturedirectory="");
+	void Load(std::string filename, std::string texturedirectory = "");
+	void LoadFastDisplay(std::string filename, std::string texturedirectory);
 
+private:
+	void FinishAssimpImport();
+
+public:
 	const std::vector<MATERIAL>& GetMaterials() {
 		return m_materials;
 	}

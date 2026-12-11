@@ -19,5 +19,6 @@ public:
 	void BlendUpdate(float dt);
 	void Draw();
 	void SetAnimationMesh(CAnimationMeshBlender* animmesh) { m_AnimMesh = animmesh; }
+	void ResetPlayback();
 };
 

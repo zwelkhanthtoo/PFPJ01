@@ -36,6 +36,10 @@ public:
     static bool Contains(const std::string& key) {
         return m_container.contains(key);
     }
+
+    static bool Unregister(const std::string& key) {
+        return m_container.erase(key) > 0;
+    }
 };
 
 using ShaderManager = ResourceManager<CShader>;
@@ -72,5 +76,10 @@ public:
     // ▼ 追加: MeshRendererの存在チェック
     static bool ContainsRenderer(const std::string& key) {
         return ResourceManager<CMeshRenderer>::Contains(key);
+    }
+
+    static void ReleaseMesh(const std::string& key) {
+        ResourceManager<CMeshRenderer>::Unregister(key);
+        ResourceManager<CMesh>::Unregister(key);
     }
 };

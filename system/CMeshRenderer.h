@@ -12,11 +12,21 @@ protected:
 public:
 	virtual ~CMeshRenderer(){}
 
-	virtual void Init(CMesh& mesh) 
+	virtual bool Init(CMesh& mesh) 
 	{
-		m_VertexBuffer.Create(mesh.GetVertices());
-		m_IndexBuffer.Create(mesh.GetIndices());
-		m_IndexNum = static_cast<int>(mesh.GetIndices().size());
+		const auto& vertices = mesh.GetVertices();
+		const auto& indices = mesh.GetIndices();
+		if (vertices.empty() || indices.empty()) {
+			return false;
+		}
+		if (!m_VertexBuffer.Create(vertices)) {
+			return false;
+		}
+		if (!m_IndexBuffer.Create(indices)) {
+			return false;
+		}
+		m_IndexNum = static_cast<int>(indices.size());
+		return true;
 	}
 
 	// •`‰æ‘Oˆ—

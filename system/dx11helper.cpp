@@ -397,14 +397,37 @@ bool CreateVertexBufferWrite(
 	bd.BindFlags = D3D11_BIND_VERTEX_BUFFER;				// 頂点バッファ
 	bd.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;				// CPUアクセス可能
 
-	D3D11_SUBRESOURCE_DATA InitData;
-	ZeroMemory(&InitData, sizeof(InitData));
-	InitData.pSysMem = vertexdata;							// バッファの初期値
+	if (vertexnum == 0 || stride == 0) {
+		return false;
+	}
 
-	hr = device->CreateBuffer(&bd, &InitData, pVertexBuffer);		// バッファ生成
+	// D3D11_USAGE_DYNAMIC buffers must be created with pInitialData == nullptr.
+	hr = device->CreateBuffer(&bd, nullptr, pVertexBuffer);		// バッファ生成
 	if (FAILED(hr)) {
 		MessageBoxW(nullptr, L"CreateBuffer(vertex buffer) error", L"Error", MB_OK);
 		return false;
+	}
+
+	if (vertexdata != nullptr) {
+		ID3D11DeviceContext* context = nullptr;
+		device->GetImmediateContext(&context);
+		if (context != nullptr) {
+			D3D11_MAPPED_SUBRESOURCE mapped{};
+			const HRESULT mapHr = context->Map(
+				*pVertexBuffer,
+				0,
+				D3D11_MAP_WRITE_DISCARD,
+				0,
+				&mapped);
+			if (SUCCEEDED(mapHr)) {
+				memcpy(
+					mapped.pData,
+					vertexdata,
+					static_cast<size_t>(stride) * static_cast<size_t>(vertexnum));
+				context->Unmap(*pVertexBuffer, 0);
+			}
+			context->Release();
+		}
 	}
 
 	return true;

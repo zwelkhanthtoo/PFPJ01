@@ -65,7 +65,18 @@ namespace myAssimp
 		std::vector<WEIGHT> weights;				// このボーンが影響を与える頂点インデックス・ウェイト値
 	};
 
-	void GetModelData(std::string filename, std::string texturedirectory);
+	struct AssimpLoadOptions
+	{
+		bool quietLogs = false;
+		bool loadBones = true;
+		bool lightweightImport = false;
+		bool skipDiffuseTextures = false;
+	};
+
+	void GetModelData(
+		std::string filename,
+		std::string texturedirectory,
+		AssimpLoadOptions options = AssimpLoadOptions{});
 
 	std::vector<SUBSET> GetSubsets();
 

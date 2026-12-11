@@ -14,23 +14,29 @@ class CIndexBuffer : NonCopyable {
 	ComPtr<ID3D11Buffer> m_IndexBuffer;
 
 public:
-	void Create(const std::vector<unsigned int>& indices) {
+	bool Create(const std::vector<unsigned int>& indices) {
+
+		if (indices.empty()) {
+			return false;
+		}
 
 		// デバイス取得
 		ID3D11Device* device = nullptr;
 
 		device = Renderer::GetDevice();
 
-		assert(device);
+		if (device == nullptr) {
+			return false;
+		}
 
 		// インデックスバッファ作成
-		bool sts = CreateIndexBuffer(
+		const bool sts = CreateIndexBuffer(
 			device,										// デバイス
-			(unsigned int)(indices.size()),				// インデックス数
+			static_cast<unsigned int>(indices.size()),	// インデックス数
 			(void*)indices.data(),						// インデックスデータ先頭アドレス
 			&m_IndexBuffer);							// インデックスバッファ
 
-		assert(sts == true);
+		return sts;
 	}
 
 	void SetGPU() {

@@ -14,22 +14,34 @@ class CVertexBuffer : NonCopyable{
 	ComPtr<ID3D11Buffer> m_VertexBuffer;
 
 public:
-	void Create(const std::vector<T>& vertices) {
+	bool Create(const std::vector<T>& vertices) {
+
+		if (vertices.empty()) {
+			return false;
+		}
 
 		// デバイス取得
 		ID3D11Device* device = nullptr;
 		device = Renderer::GetDevice();
-		assert(device);
+		if (device == nullptr) {
+			return false;
+		}
+
+		const size_t vertCount = vertices.size();
+		const size_t byteWidth = sizeof(T) * vertCount;
+		if (byteWidth > 0x7FFFFFFFu) {
+			return false;
+		}
 
 		// 頂点バッファ作成
-		bool sts = CreateVertexBufferWrite(
+		const bool sts = CreateVertexBufferWrite(
 			device,
 			sizeof(T),						// １頂点当たりバイト数
-			(unsigned int)vertices.size(),	// 頂点数
+			static_cast<unsigned int>(vertCount),	// 頂点数
 			(void*)vertices.data(),			// 頂点データ格納メモリ先頭アドレス
 			&m_VertexBuffer);				// 頂点バッファ
 
-		assert(sts == true);
+		return sts;
 	}
 
 	// GPUにセット

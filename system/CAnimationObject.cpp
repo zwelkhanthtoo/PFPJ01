@@ -25,6 +25,11 @@ void CAnimationObject::BlendUpdate(float dt)
 }
 
 
+void CAnimationObject::ResetPlayback()
+{
+	m_CurrentFrame = 0.0f;
+}
+
 void CAnimationObject::Draw()
 {
 	// ボーンコンビネーションを定数バッファへ反映させる
