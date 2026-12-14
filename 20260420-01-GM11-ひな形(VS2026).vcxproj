@@ -170,6 +170,7 @@
     <ClInclude Include="scene\DevTitleScene.h" />
     <ClInclude Include="scene\TitleStageScene.h" />
     <ClInclude Include="scene\TitleNinjaMesh.h" />
+    <ClInclude Include="scene\TitleEffects.h" />
     <ClInclude Include="scene\WallScene.h" />
     <ClInclude Include="scene\WorldScanScene.h" />
     <ClInclude Include="scene\BackroomsScene.h" />

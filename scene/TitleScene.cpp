@@ -3,6 +3,7 @@
 #include	"DojoPreload.h"
 #include	"MenuUi.h"
 #include	"TitleNinjaMesh.h"
+#include	"TitleEffects.h"
 #include	"../system/imgui/imgui.h"
 #include	"../system/Inputmanager.h"
 #include	"../system/scenemanager.h"
@@ -25,6 +26,8 @@ namespace {
 	constexpr float kFadeDuration = 1.45f;
 	constexpr float kSplashPull = 1.45f;
 	constexpr float kSplashFovOpen = 9.0f;
+	constexpr float kIntroDuration = 6.0f;   // Bezier camera fly-in at the start of every loop
+	constexpr float kAttractIdle = 25.0f;    // no input for this long -> replay the title from the top
 
 	bool g_menuReached = false;
 
@@ -39,7 +42,7 @@ namespace {
 		return t * t * (3.0f - 2.0f * t);
 	}
 
-	bool AnyPress()
+	bool AnyPress() 
 	{
 		auto& input = CInputManager::GetInstance();
 		for (int key = 1; key < 256; ++key) {
@@ -146,7 +149,9 @@ void TitleScene::init()
 	m_fading = false;
 	m_splash = !g_menuReached;
 	m_loadNinja = true;
+	m_idleSec = 0.0f;
 	InitFrontStage(m_camera, m_framing);
+	TitleFx::Init();
 	ResetTitleNinjaMenuSession();
 	Audio::Get().PlayMusic(AudioPath::Title, 0.32f);
 }
@@ -164,6 +169,7 @@ void TitleScene::update(uint64_t deltatime)
 	if (TitleNinjaHero().ready) {
 		UpdateTitleNinjaMesh(dt);
 	}
+	TitleFx::Update(dt);
 
 	float drift = sinf(m_timeSec * 0.07f) * m_framing.camDrift;
 	float arrive = 1.0f;
@@ -177,12 +183,32 @@ void TitleScene::update(uint64_t deltatime)
 		m_framing.heroZ + m_framing.lookatZOffset);
 	Vector3 pull = menuPos - lookat;
 	pull.Normalize();
-	m_camera.SetPosition(menuPos + pull * (kSplashPull * (1.0f - arrive)));
+	// Splash shot, reached through a cubic Bezier fly-in that starts high above the courtyard.
+	Vector3 splashPos = menuPos + pull * kSplashPull;
+	float intro = SmoothStep(m_timeSec / kIntroDuration);
+	Vector3 b0 = splashPos + Vector3(-4.0f, 3.4f, 4.5f);
+	Vector3 b1 = splashPos + Vector3(-1.5f, 3.6f, 1.0f);
+	Vector3 b2 = splashPos + Vector3(-1.8f, 0.3f, -1.4f);
+	Vector3 flyPos = TitleFx::Bezier3(b0, b1, b2, splashPos, intro);
+	m_camera.SetPosition(flyPos + (menuPos - flyPos) * arrive);
 	m_camera.SetLookat(lookat);
 	m_camera.SetFieldOfViewDegrees(m_framing.camFovDegrees + kSplashFovOpen * (1.0f - arrive));
 	m_camera.Update();
 
 	auto& input = CInputManager::GetInstance();
+
+	// Attract loop: the title never stops on a still frame. With no input it replays from the top.
+	{
+		ImGuiIO& io = ImGui::GetIO();
+		// Mouse movement only counts on the menu, where it moves the selection.
+		bool moved = !m_splash && (io.MouseDelta.x != 0.0f || io.MouseDelta.y != 0.0f);
+		bool active = AnyPress() || moved;
+		m_idleSec = active ? 0.0f : m_idleSec + dt;
+		if (m_idleSec >= kAttractIdle && !m_fading) {
+			RestartAttract();
+			return;
+		}
+	}
 #ifdef _DEBUG
 	if (input.IsKeyTriggered(DIK_F8)) {
 		SceneManager::Request("TitleStageScene");
@@ -226,9 +252,22 @@ void TitleScene::update(uint64_t deltatime)
 	}
 }
 
+void TitleScene::RestartAttract()
+{
+	m_timeSec = 0.0f;
+	m_fade = 0.0f;
+	m_fading = false;
+	m_splash = true;
+	m_select = 0;
+	m_idleSec = 0.0f;
+	g_menuReached = false;
+}
+
 void TitleScene::draw(uint64_t)
 {
 	DrawFrontStage(m_camera, m_framing);
+	TitleFx::DrawOpaque();
+	TitleFx::DrawTransparent();
 
 	float titleIn = FadeWindow(m_timeSec, 0.05f, 0.70f);
 	float promptIn = FadeWindow(m_timeSec, 0.40f, 0.45f);

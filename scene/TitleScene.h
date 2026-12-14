@@ -20,6 +20,8 @@ private:
 	bool m_loadNinja = false;
 	bool m_splash = true;
 	bool m_fading = false;
+	float m_idleSec = 0.0f;   // seconds without input; the attract loop restarts the title
+	void RestartAttract();
 	Camera m_camera;
 	TitleHeroFraming m_framing{};
 };

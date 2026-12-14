@@ -93,6 +93,9 @@
     <ClInclude Include="scene\TitleStageScene.h">
       <Filter>ソース ファイル\scene</Filter>
     </ClInclude>
+    <ClInclude Include="scene\TitleEffects.h">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClInclude>
     <ClInclude Include="scene\TitleNinjaMesh.h">
       <Filter>ソース ファイル\scene</Filter>
     </ClInclude>
