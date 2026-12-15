@@ -361,3 +361,13 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# ---- SHIKAKU project-specific ----
+# Submission output (zips, videos, staging copies, runtime builds) lives on disk only.
+# The small notes/scripts at the top of submit/ stay tracked.
+submit/*
+!submit/*.txt
+!submit/*.bat
+GM31_No9/
+
+# MSBuild intermediate folder
+20260627.9aba6713/
