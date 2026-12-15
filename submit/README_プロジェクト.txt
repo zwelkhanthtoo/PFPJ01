@@ -14,9 +14,9 @@ Visual Studio で開いてビルド・改変できます。
 - Assimp 5.2.5（C:\assimp\5.2.5）※授業配布の Debug ライブラリ
 
 ■ 開き方
-1. Shuusaku.slnx を Visual Studio で開く
+1. SHIKAKU.slnx を Visual Studio で開く
 2. 構成: Release | x64（または Debug | x64）
-3. スタートアップ プロジェクトを「20260627-GM31-車 wall」にする
+3. スタートアップ プロジェクトを「SHIKAKU」にする
 4. 作業ディレクトリはプロジェクトルート（shader / assets がある場所）
 
 パスは vcxproj に固定されています。

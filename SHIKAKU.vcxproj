@@ -22,9 +22,9 @@
     <VCProjectVersion>18.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>
     <ProjectGuid>{9aba6713-eeb9-456f-94cc-5025676bac67}</ProjectGuid>
-    <RootNamespace>My2026042001GM11ひな形VS2026</RootNamespace>
+    <RootNamespace>SHIKAKU</RootNamespace>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
-    <ProjectName>20260627-GM31-車 wall</ProjectName>
+    <ProjectName>SHIKAKU</ProjectName>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
