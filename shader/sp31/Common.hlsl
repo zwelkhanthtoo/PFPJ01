@@ -29,11 +29,11 @@ cbuffer MaterialBuffer : register(b3)
 
 struct LIGHT
 {
-    bool Enable; // g—p‚·‚é‚©”Û‚©
+    bool Enable; // ä½¿ç”¨ã™ã‚‹ã‹å¦ã‹
     bool3 Dummy; // PADDING
-    float4 Direction; // •ûŒü
-    float4 Diffuse; // ŠgU”½Ë—p‚ÌŒõ‚Ì‹­‚³
-    float4 Ambient; // ŠÂ‹«Œõ—p‚ÌŒõ‚Ì‹­‚³
+    float4 Direction; // æ–¹å‘
+    float4 Diffuse; // æ‹¡æ•£åå°„ç”¨ã®å…‰ã®å¼·ã•
+    float4 Ambient; // ç’°å¢ƒå…‰ç”¨ã®å…‰ã®å¼·ã•
 };
 
 cbuffer LightBuffer : register(b4)

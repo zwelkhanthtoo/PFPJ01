@@ -4,7 +4,7 @@ PS_IN main(in VSONESKIN_IN In)
 {
     PS_IN Out;
 
-	// ƒƒ“ƒXƒLƒ“’¸“_ƒuƒŒƒ“ƒh‚Ìˆ—
+	// ãƒ¯ãƒ³ã‚¹ã‚­ãƒ³é ‚ç‚¹ãƒ–ãƒ¬ãƒ³ãƒ‰ã®å‡¦ç†
     float4x4 comb = (float4x4) 0;
     float wsum = 0.0;
     for (int i = 0; i < 4; i++)
@@ -35,7 +35,7 @@ PS_IN main(in VSONESKIN_IN In)
     worldNormal = normalize(worldNormal);
 
     float light = -(dot(Light.Direction.xyz, worldNormal.xyz))* 0.5 + 0.5;
-    light = saturate(light);  // ƒ‰ƒ“ƒo[ƒg”½Ë‚ÌŒvZ
+    light = saturate(light);  // ãƒ©ãƒ³ãƒãƒ¼ãƒˆåå°„ã®è¨ˆç®—
 
     Out.Diffuse = In.Diffuse * Material.Diffuse * light * Light.Diffuse;
     Out.Diffuse += In.Diffuse * Material.Ambient * Light.Ambient;

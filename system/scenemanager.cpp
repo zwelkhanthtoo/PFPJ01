@@ -1,10 +1,10 @@
-#include	"scenemanager.h"
+ï»¿#include	"scenemanager.h"
 #include	"SceneClassFactory.h"
 
-// “o˜^‚³‚ê‚Ä‚¢‚éƒV[ƒ“‚ğ‘S‚Ä”jŠü‚·‚é
+// ç™»éŒ²ã•ã‚Œã¦ã„ã‚‹ã‚·ãƒ¼ãƒ³ã‚’å…¨ã¦ç ´æ£„ã™ã‚‹
 void SceneManager::Dispose() 
 {
-	// “o˜^‚³‚ê‚Ä‚¢‚é‚·‚×‚ÄƒV[ƒ“‚ÌI—¹ˆ—
+	// ç™»éŒ²ã•ã‚Œã¦ã„ã‚‹ã™ã¹ã¦ã‚·ãƒ¼ãƒ³ã®çµ‚äº†å‡¦ç†
 	for (auto& s : m_scenes) 
 	{
 		if (s.second) {
@@ -17,7 +17,7 @@ void SceneManager::Dispose()
 	m_pendingSceneName.clear();
 }
 
-// w’èƒV[ƒ“‚ğ”jŠü
+// æŒ‡å®šã‚·ãƒ¼ãƒ³ã‚’ç ´æ£„
 static void DestroyScene(
 	std::unordered_map<std::string, std::unique_ptr<IScene>>& scenes,
 	const std::string& scenename)
@@ -38,12 +38,12 @@ void SceneManager::ChangeScene(std::string currentscenename)
 		return;
 	}
 
-	// ‘O‚ÌƒV[ƒ“‚ğ”jŠü
+	// å‰ã®ã‚·ãƒ¼ãƒ³ã‚’ç ´æ£„
 	if (!m_currentSceneName.empty() && m_currentSceneName != currentscenename) {
 		DestroyScene(m_scenes, m_currentSceneName);
 	}
 
-	// “¯–¼ƒV[ƒ“‚ğÄ¶¬
+	// åŒåã‚·ãƒ¼ãƒ³ã‚’å†ç”Ÿæˆ
 	DestroyScene(m_scenes, currentscenename);
 
 	auto obj = SceneClassFactory::getInstance().create(currentscenename);
@@ -92,7 +92,7 @@ IScene* SceneManager::GetCurrentScene()
 void SceneManager::Draw(uint64_t deltatime)
 {
 
-	// Œ»İ‚ÌƒV[ƒ“‚ğ•`‰æ
+	// ç¾åœ¨ã®ã‚·ãƒ¼ãƒ³ã‚’æç”»
 	IScene* scene = GetCurrentScene();
 	if (scene == nullptr) {
 		return;
@@ -102,7 +102,7 @@ void SceneManager::Draw(uint64_t deltatime)
 
 void SceneManager::Update(uint64_t deltatime)
 {
-	// Œ»İ‚ÌƒV[ƒ“‚ğXV
+	// ç¾åœ¨ã®ã‚·ãƒ¼ãƒ³ã‚’æ›´æ–°
 	IScene* scene = GetCurrentScene();
 	if (scene == nullptr) {
 		return;

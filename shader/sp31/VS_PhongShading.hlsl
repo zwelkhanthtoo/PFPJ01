@@ -1,13 +1,13 @@
-// �C���v�b�g���C�A�E�g
-// CPU����n����钸�_�̏����`��������
+// インプットレイアウト
+// CPUから渡される頂点の情報を定義したもの
 struct VS_IN
 {
-	float3 pos : POSITION0;		// �Z�}���e�B�N�X
-	float3 normal : NORMAL0;	// �f�[�^�̗p�r���`����
+	float3 pos : POSITION0;		// セマンティクス
+	float3 normal : NORMAL0;	// データの用途を定義する
 	float2 uv : TEXCOORD0;
 };
 
-// ���_�V�F�[�_�[����s�N�Z���V�F�[�_�[�֑���f�[�^�̒�`
+// 頂点シェーダーからピクセルシェーダーへ送るデータの定義
 struct VS_OUT
 {
 	float4 pos : SV_POSITION0;
@@ -15,8 +15,8 @@ struct VS_OUT
 	float3 normal : NORMAL0;
 };
 
-// �萔�o�b�t�@
-// CPU��GPU�ł���肷��A���_�ȊO�̃f�[�^���i�[�����
+// 定数バッファ
+// CPUとGPUでやり取りする、頂点以外のデータを格納する先
 cbuffer WVP : register(b0)
 {
 	float4x4 world;
@@ -28,19 +28,19 @@ VS_OUT main(VS_IN vin)
 {
 	VS_OUT vout;
 
-	// ���[�J�����W���X�N���[�����W�֕ϊ�
-    vout.pos = float4(vin.pos, 1.0f); // ���[�J�����W
-	vout.pos = mul(vout.pos, world);	// ���[���h���W
-	vout.pos = mul(vout.pos, view);		// �r���[���W
-	vout.pos = mul(vout.pos, proj);		// �v���W�F�N�V�������W
+	// ローカル座標をスクリーン座標へ変換
+    vout.pos = float4(vin.pos, 1.0f); // ローカル座標
+	vout.pos = mul(vout.pos, world);	// ワールド座標
+	vout.pos = mul(vout.pos, view);		// ビュー座標
+	vout.pos = mul(vout.pos, proj);		// プロジェクション座標
 
-	// �s�N�Z���V�F�[�_�[�ŗ��p����UV���W��n��
+	// ピクセルシェーダーで利用するUV座標を渡す
 	vout.uv = vin.uv;
 
-	// �s�N�Z���V�F�[�_�[�ŗ��p����@����n��
-	// �@���̓I�u�W�F�N�g�̉�]�ɕ����ĉ�]�����Ȃ��Ƃ������Ȍ����ڂɂȂ�B
-	// ���[���h�s��ɂ͈ړ��������܂܂�邪�A�ړ���@���ɓK�p���Ă���������
-	// �Ȃ�̂ŁA��]�����݂̂̍s��ƂȂ�悤�ɏk�����Čv�Z����B
+	// ピクセルシェーダーで利用する法線を渡す
+	// 法線はオブジェクトの回転に併せて回転させないとおかしな見た目になる。
+	// ワールド行列には移動成分も含まれるが、移動を法線に適用してもおかしく
+	// なるので、回転成分のみの行列となるように縮小して計算する。
 	vout.normal = mul(vin.normal, (float3x3)world);
 
 	return vout;

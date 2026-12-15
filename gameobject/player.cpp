@@ -1,4 +1,4 @@
-#include	<cstdint>
+﻿#include	<cstdint>
 #include	<cmath>
 #include	<dinput.h>
 #include	"player.h"	

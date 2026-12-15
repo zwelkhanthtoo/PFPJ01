@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 
 #include	<vector>
 #include	<wrl/client.h>
@@ -20,7 +20,7 @@ public:
 			return false;
 		}
 
-		// ƒfƒoƒCƒXæ“¾
+		// ãƒ‡ãƒã‚¤ã‚¹å–å¾—
 		ID3D11Device* device = nullptr;
 
 		device = Renderer::GetDevice();
@@ -29,22 +29,22 @@ public:
 			return false;
 		}
 
-		// ƒCƒ“ƒfƒbƒNƒXƒoƒbƒtƒ@ì¬
+		// ã‚¤ãƒ³ãƒ‡ãƒƒã‚¯ã‚¹ãƒãƒƒãƒ•ã‚¡ä½œæˆ
 		const bool sts = CreateIndexBuffer(
-			device,										// ƒfƒoƒCƒX
-			static_cast<unsigned int>(indices.size()),	// ƒCƒ“ƒfƒbƒNƒX”
-			(void*)indices.data(),						// ƒCƒ“ƒfƒbƒNƒXƒf[ƒ^æ“ªƒAƒhƒŒƒX
-			&m_IndexBuffer);							// ƒCƒ“ƒfƒbƒNƒXƒoƒbƒtƒ@
+			device,										// ãƒ‡ãƒã‚¤ã‚¹
+			static_cast<unsigned int>(indices.size()),	// ã‚¤ãƒ³ãƒ‡ãƒƒã‚¯ã‚¹æ•°
+			(void*)indices.data(),						// ã‚¤ãƒ³ãƒ‡ãƒƒã‚¯ã‚¹ãƒ‡ãƒ¼ã‚¿å…ˆé ­ã‚¢ãƒ‰ãƒ¬ã‚¹
+			&m_IndexBuffer);							// ã‚¤ãƒ³ãƒ‡ãƒƒã‚¯ã‚¹ãƒãƒƒãƒ•ã‚¡
 
 		return sts;
 	}
 
 	void SetGPU() {
-		// ƒfƒoƒCƒXƒRƒ“ƒeƒLƒXƒgæ“¾
+		// ãƒ‡ãƒã‚¤ã‚¹ã‚³ãƒ³ãƒ†ã‚­ã‚¹ãƒˆå–å¾—
 		ID3D11DeviceContext* devicecontext = nullptr;
 		devicecontext = Renderer::GetDeviceContext();
 
-		// ƒCƒ“ƒfƒbƒNƒXƒoƒbƒtƒ@‚ğƒZƒbƒg
+		// ã‚¤ãƒ³ãƒ‡ãƒƒã‚¯ã‚¹ãƒãƒƒãƒ•ã‚¡ã‚’ã‚»ãƒƒãƒˆ
 		devicecontext->IASetIndexBuffer(m_IndexBuffer.Get(), DXGI_FORMAT_R32_UINT, 0);
 
 	}

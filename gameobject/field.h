@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 
 #include	<cstdint>
 #include	<vector>
@@ -19,11 +19,11 @@
 class field : public gameobject {
 public:
 
-	struct Face {					// OŠpŒ`‚ÌƒCƒ“ƒfƒbƒNƒXƒf[ƒ^
+	struct Face {					// ä¸‰è§’å½¢ã®ã‚¤ãƒ³ãƒ‡ãƒƒã‚¯ã‚¹ãƒ‡ãƒ¼ã‚¿
 		int32_t		idx[3];
 	};
 
-	// IScene‚Ìƒ|ƒCƒ“ƒ^‚ğó‚¯æ‚éƒRƒ“ƒXƒgƒ‰ƒNƒ^‚ğ’Ç‰Á
+	// ISceneã®ãƒã‚¤ãƒ³ã‚¿ã‚’å—ã‘å–ã‚‹ã‚³ãƒ³ã‚¹ãƒˆãƒ©ã‚¯ã‚¿ã‚’è¿½åŠ 
 	field(IScene* scene) :gameobject(scene) {}
 
 	void update(uint64_t delta) override;
@@ -42,46 +42,46 @@ public:
 	}
 
 	void makeundulationwithperlin(
-		float min,					// Å¬
-		float max,					// Å‘å
-		float scale,				// ƒXƒP[ƒ‹
-		float offsetx,				// ƒIƒtƒZƒbƒgX
-		float offsetz);				// ƒIƒtƒZƒbƒgZ
+		float min,					// æœ€å°
+		float max,					// æœ€å¤§
+		float scale,				// ã‚¹ã‚±ãƒ¼ãƒ«
+		float offsetx,				// ã‚ªãƒ•ã‚»ãƒƒãƒˆX
+		float offsetz);				// ã‚ªãƒ•ã‚»ãƒƒãƒˆZ
 
 	void makeundulationwithrandom(float min, float max);
 
 	void makeplaneequatation();
 
 	
-	float GetHeight(Vector3 pos);	// Œ»İˆÊ’u‚Ì‚‚³î•ñ‚ğæ“¾‚·‚éi‘S–ÊŒŸõj	
-	float GetHeight2(Vector3 pos);	// Œ»İˆÊ’u‚Ì‚‚³î•ñ‚ğæ“¾‚·‚éiŠÈ’P‚È}Š ‚è•t‚«j
-	int GetSquareNo(Vector3 pos);	// ‰½”Ô–Ú‚ÌlŠpŒ`‚©‚ğŒ©‚Â‚¯‚é
+	float GetHeight(Vector3 pos);	// ç¾åœ¨ä½ç½®ã®é«˜ã•æƒ…å ±ã‚’å–å¾—ã™ã‚‹ï¼ˆå…¨é¢æ¤œç´¢ï¼‰	
+	float GetHeight2(Vector3 pos);	// ç¾åœ¨ä½ç½®ã®é«˜ã•æƒ…å ±ã‚’å–å¾—ã™ã‚‹ï¼ˆç°¡å˜ãªæåˆˆã‚Šä»˜ãï¼‰
+	int GetSquareNo(Vector3 pos);	// ä½•ç•ªç›®ã®å››è§’å½¢ã‹ã‚’è¦‹ã¤ã‘ã‚‹
 	
-	bool GetFace(Vector3 pos, std::array<field::Face, 2>& retdata);// w’è‚µ‚½ˆÊ’u‹éŒ`“à‚ÌOŠpŒ`î•ñ‚ğ‚QŒÂ•ªæ“¾‚·‚é	
-	void GetFaceVertex(int triangleindex, std::array<Vector3, 3>& vertices);// w’è‚µ‚½OŠpŒ`ƒCƒ“ƒfƒbƒNƒX‚Ì’¸“_ƒf[ƒ^‚ğæ“¾‚·‚é
+	bool GetFace(Vector3 pos, std::array<field::Face, 2>& retdata);// æŒ‡å®šã—ãŸä½ç½®çŸ©å½¢å†…ã®ä¸‰è§’å½¢æƒ…å ±ã‚’ï¼’å€‹åˆ†å–å¾—ã™ã‚‹	
+	void GetFaceVertex(int triangleindex, std::array<Vector3, 3>& vertices);// æŒ‡å®šã—ãŸä¸‰è§’å½¢ã‚¤ãƒ³ãƒ‡ãƒƒã‚¯ã‚¹ã®é ‚ç‚¹ãƒ‡ãƒ¼ã‚¿ã‚’å–å¾—ã™ã‚‹
 	 
-	std::vector<Vector3> GetFieldPositionFromLine(GM31::GE::Collision::Line line);// w’è‚µ‚½ƒ}ƒEƒXÀ•W‚©‚çƒtƒB[ƒ‹ƒhÀ•W‚ğæ“¾‚·‚é
+	std::vector<Vector3> GetFieldPositionFromLine(GM31::GE::Collision::Line line);// æŒ‡å®šã—ãŸãƒã‚¦ã‚¹åº§æ¨™ã‹ã‚‰ãƒ•ã‚£ãƒ¼ãƒ«ãƒ‰åº§æ¨™ã‚’å–å¾—ã™ã‚‹
 
 	std::array<Vector3, 4> GetCurrentCellVertices(const Vector3& pos);
 
 private:
-	// •`‰æ‚Ìˆ×‚Ìî•ñiŒ©‚½–Ú‚ÉŠÖ‚í‚é•”•ªj
-	CShader						m_Shader;					// ƒVƒF[ƒ_[
-	CMaterial					m_Material;					// ƒ}ƒeƒŠƒAƒ‹
-	CTexture					m_Texture;					// ƒeƒNƒXƒ`ƒƒ
+	// æç”»ã®ç‚ºã®æƒ…å ±ï¼ˆè¦‹ãŸç›®ã«é–¢ã‚ã‚‹éƒ¨åˆ†ï¼‰
+	CShader						m_Shader;					// ã‚·ã‚§ãƒ¼ãƒ€ãƒ¼
+	CMaterial					m_Material;					// ãƒãƒ†ãƒªã‚¢ãƒ«
+	CTexture					m_Texture;					// ãƒ†ã‚¯ã‚¹ãƒãƒ£
 
-	// ƒvƒŒ[ƒ“ƒƒbƒVƒ…
+	// ãƒ—ãƒ¬ãƒ¼ãƒ³ãƒ¡ãƒƒã‚·ãƒ¥
 	CPlaneMesh					m_planemesh;
 	CMeshRenderer				m_planerenderer;
 
-	// ƒTƒCƒY
+	// ã‚µã‚¤ã‚º
 	float						m_sizex{1000};
 	float						m_sizez{1000};
 
-	// •ªŠ„”
+	// åˆ†å‰²æ•°
 	int32_t						m_divx = 100;
 	int32_t						m_divz = 100;
 
-	// •½–Ê‚Ì•û’ö®î•ñ
+	// å¹³é¢ã®æ–¹ç¨‹å¼æƒ…å ±
 	std::vector<CPlane>			m_planeeq;
 };

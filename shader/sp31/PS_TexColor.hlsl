@@ -1,19 +1,19 @@
-// ’¸“_ƒVƒF[ƒ_[‚©‚çó‚¯æ‚é‚½‚ß‚Ìƒf[ƒ^‚ğ’è‹`
+// é ‚ç‚¹ã‚·ã‚§ãƒ¼ãƒ€ãƒ¼ã‹ã‚‰å—ã‘å–ã‚‹ãŸã‚ã®ãƒ‡ãƒ¼ã‚¿ã‚’å®šç¾©
 struct PS_IN
 {
 	float4 pos : SV_POSITION0;
 	float2 uv : TEXCOORD0;
 };
 
-// ƒeƒNƒXƒ`ƒƒ‚ğó‚¯æ‚é
+// ãƒ†ã‚¯ã‚¹ãƒãƒ£ã‚’å—ã‘å–ã‚‹
 Texture2D tex : register(t0);
-SamplerState samp : register(s0); // ƒeƒNƒXƒ`ƒƒ‚ÌŒJ‚è•Ô‚µİ’è
+SamplerState samp : register(s0); // ãƒ†ã‚¯ã‚¹ãƒãƒ£ã®ç¹°ã‚Šè¿”ã—è¨­å®š
 
 float4 main(PS_IN pin) : SV_TARGET
 {
 	float4 color = float4(1.0f, 1.0f, 1.0f, 1.0f);
 
-	// ƒeƒNƒXƒ`ƒƒ‚©‚çƒf[ƒ^‚ğæ“¾
+	// ãƒ†ã‚¯ã‚¹ãƒãƒ£ã‹ã‚‰ãƒ‡ãƒ¼ã‚¿ã‚’å–å¾—
 	color = tex.Sample(samp, pin.uv);
 	return color;
 }
