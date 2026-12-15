@@ -371,3 +371,6 @@ GM31_No9/
 
 # MSBuild intermediate folder
 20260627.9aba6713/
+
+# Dear ImGui window layout (per-machine, rewritten every run)
+imgui.ini
