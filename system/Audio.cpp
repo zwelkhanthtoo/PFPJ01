@@ -7,7 +7,12 @@
 #include <xaudio2.h>
 #include <wrl/client.h>
 
+#include <atomic>
+#include <condition_variable>
+#include <deque>
+#include <mutex>
 #include <string>
+#include <thread>
 #include <unordered_map>
 #include <vector>
 
@@ -34,7 +39,7 @@ namespace {
 		return fmt;
 	}
 
-	bool DecodeMp3(const char* path, std::vector<BYTE>& pcm)
+	bool DecodeMp3(const char* path, std::vector<BYTE>& pcm, const std::atomic<bool>& stop)
 	{
 		wchar_t wide[MAX_PATH]{};
 		wchar_t full[MAX_PATH]{};
@@ -68,7 +73,7 @@ namespace {
 			return false;
 		}
 
-		while (true) {
+		while (!stop) {
 			DWORD flags = 0;
 			ComPtr<IMFSample> sample;
 			HRESULT hr = reader->ReadSample(
@@ -150,22 +155,77 @@ struct Audio::Impl {
 	std::unordered_map<std::string, Bed> beds;
 	std::unordered_map<std::string, std::vector<BYTE>> clips;
 
+	// clips, queue and decoding are shared with the worker. Clips are never erased while it runs,
+	// so a pointer into the map stays valid after the lock is released.
+	std::mutex mutex;
+	std::condition_variable decoded;
+	std::deque<std::string> queue;
+	std::string decoding;
+	std::atomic<bool> stop = false;
+	std::thread worker;
+
 	const std::vector<BYTE>* Load(const char* path)
 	{
 		if (!path || !path[0]) {
 			return nullptr;
 		}
-		auto found = clips.find(path);
-		if (found != clips.end()) {
-			return found->second.empty() ? nullptr : &found->second;
+		{
+			std::unique_lock<std::mutex> lock(mutex);
+			decoded.wait(lock, [&] { return decoding != path; });
+			auto found = clips.find(path);
+			if (found != clips.end()) {
+				return found->second.empty() ? nullptr : &found->second;
+			}
+			std::erase(queue, path);
 		}
+		// Not started by the worker yet: decode it here. A failed clip is stored empty.
 		std::vector<BYTE> pcm;
-		if (!DecodeMp3(path, pcm)) {
-			clips.emplace(path, std::vector<BYTE>{});
-			return nullptr;
+		if (!DecodeMp3(path, pcm, stop)) {
+			pcm.clear();
 		}
+		std::lock_guard<std::mutex> lock(mutex);
 		auto placed = clips.emplace(path, std::move(pcm));
-		return &placed.first->second;
+		return placed.first->second.empty() ? nullptr : &placed.first->second;
+	}
+
+	void DecodeQueue()
+	{
+		const bool com = SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
+		while (!stop) {
+			std::string path;
+			{
+				std::lock_guard<std::mutex> lock(mutex);
+				if (queue.empty()) {
+					break;
+				}
+				path = queue.front();
+				queue.pop_front();
+				decoding = path;
+			}
+			std::vector<BYTE> pcm;
+			if (!DecodeMp3(path.c_str(), pcm, stop)) {
+				pcm.clear();
+			}
+			{
+				std::lock_guard<std::mutex> lock(mutex);
+				clips.emplace(path, std::move(pcm));
+				decoding.clear();
+			}
+			decoded.notify_all();
+		}
+		if (com) {
+			CoUninitialize();
+		}
+	}
+
+	void StopWorker()
+	{
+		stop = true;
+		if (worker.joinable()) {
+			worker.join();
+		}
+		queue.clear();
+		stop = false;
 	}
 
 	IXAudio2SourceVoice* MakeVoice()
@@ -249,11 +309,39 @@ bool Audio::Init()
 	return impl.ready;
 }
 
+void Audio::PreloadAll()
+{
+	if (!m_impl || !m_impl->ready || m_impl->worker.joinable()) {
+		return;
+	}
+	// Order matters: the title needs its music first, then the dojo.
+	m_impl->queue = {
+		AudioPath::Title,
+		AudioPath::UiOk,
+		AudioPath::Dojo,
+		AudioPath::Fire,
+		AudioPath::UiMove,
+		AudioPath::UiBack,
+		AudioPath::StepQuiet,
+		AudioPath::StepCrouch,
+		AudioPath::StepGuard,
+		AudioPath::Creak,
+		AudioPath::Cloth,
+		AudioPath::FusumaOpen,
+		AudioPath::FusumaClose,
+		AudioPath::Hyoshigi,
+		AudioPath::Bell,
+		AudioPath::Koto,
+	};
+	m_impl->worker = std::thread([impl = m_impl] { impl->DecodeQueue(); });
+}
+
 void Audio::Shutdown()
 {
 	if (!m_impl) {
 		return;
 	}
+	m_impl->StopWorker();
 	m_impl->ReleaseVoices();
 	m_impl->engine.Reset();
 	m_impl->clips.clear();

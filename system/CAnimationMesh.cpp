@@ -49,6 +49,27 @@ bool CAnimationMesh::HasBoneChannel(const char* boneName) const
 }
 
 
+static void CopyNodeTree(const CTreeNode<std::string>& source, CTreeNode<std::string>& target)
+{
+	target.m_nodedata = source.m_nodedata;
+	target.m_children.clear();
+	for (const auto& child : source.m_children) {
+		auto copy = std::make_unique<CTreeNode<std::string>>();
+		copy->m_parent = &target;
+		CopyNodeTree(*child, *copy);
+		target.Addchild(std::move(copy));
+	}
+}
+
+void CAnimationMesh::CopyFrom(const CAnimationMesh& source)
+{
+	CopyLoadedData(source, source.m_StaticMeshRenderer.ShareTextures());
+	m_BoneDictionary = source.m_BoneDictionary;
+	m_CurrentAnimation = nullptr;
+	CopyNodeTree(source.m_AssimpNodeNameTree, m_AssimpNodeNameTree);
+	(void)m_StaticMeshRenderer.Init(*this);
+}
+
 void CAnimationMesh::Load(std::string filename, std::string texturedirectory) 
 {
 	// メッシュ読み込み

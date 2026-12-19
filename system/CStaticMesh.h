@@ -12,6 +12,10 @@ public:
 	void Load(std::string filename, std::string texturedirectory = "");
 	void LoadFastDisplay(std::string filename, std::string texturedirectory);
 
+protected:
+	// Copies loaded data from another mesh. The textures are passed in because the renderer owns them.
+	void CopyLoadedData(const CStaticMesh& source, std::vector<std::unique_ptr<CTexture>> textures);
+
 private:
 	void FinishAssimpImport();
 

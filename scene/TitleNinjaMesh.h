@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include "NinjaModel.h"
 #include "../system/BoneCombMatrix.h"
 #include "../system/CAnimationData.h"
 #include "../system/CAnimationMeshBlender.h"
@@ -20,7 +21,6 @@
 struct TitleNinjaHeroState
 {
 	std::unique_ptr<CAnimationMeshBlender> animMesh;
-	CAnimationData animData;
 	CAnimationObject animObject;
 	BoneCombMatrix bindPoseBones{};
 	float scale = 1.0f;
@@ -56,7 +56,6 @@ namespace {
 	constexpr std::uintmax_t kMinUsableFbxBytes = 64 * 1024;
 	const char* kTitleNinjaTextureDir = "assets/model/ninja_anim/";
 	const char* kTitleNinjaDiffuse = "assets/model/ninja_anim/Ch24_1001_Diffuse.png";
-	const char* kTitleNinjaAnimKey = "title_ninja";
 	constexpr float kTargetHeightM = 3.85f;
 	// Mixamo rest pose faces +Z. +90° yaw turns the chest toward the title camera.
 	constexpr float kFbxYawOffset = 1.5707963f;
@@ -138,11 +137,11 @@ namespace {
 	aiAnimation* PickMenuClip(CAnimationData& animData, int& outClipIndex)
 	{
 		outClipIndex = -1;
-		if (aiAnimation* clip = animData.GetAnimation(kTitleNinjaAnimKey, 0)) {
+		if (aiAnimation* clip = animData.GetAnimation(kNinjaModelAnimKey, 0)) {
 			outClipIndex = 0;
 			return clip;
 		}
-		const aiScene* scene = animData.GetAiScene(kTitleNinjaAnimKey);
+		const aiScene* scene = animData.GetAiScene(kNinjaModelAnimKey);
 		if (scene && scene->mNumAnimations > 0) {
 			outClipIndex = 0;
 			return scene->mAnimations[0];
@@ -280,15 +279,10 @@ inline void EnsureTitleNinjaMesh()
 	hero.attempted = true;
 	(void)TitleNinjaMenuShader();
 
-	std::string loadedPath = PickTitleNinjaMeshPath();
+	NinjaModel& source = SharedNinjaModel();
 	auto mesh = std::make_unique<CAnimationMeshBlender>();
-	mesh->Load(loadedPath, kTitleNinjaTextureDir);
-	if (mesh->GetVertices().empty() &&
-		loadedPath != kTitleNinjaOldFbxPath &&
-		TitleNinjaFbxLooksValid(kTitleNinjaOldFbxPath)) {
-		loadedPath = kTitleNinjaOldFbxPath;
-		mesh = std::make_unique<CAnimationMeshBlender>();
-		mesh->Load(loadedPath, kTitleNinjaTextureDir);
+	if (EnsureNinjaModel()) {
+		mesh->CopyFrom(source.mesh);
 	}
 	hero.vertexCount = mesh->GetVertices().size();
 	if (hero.vertexCount == 0) {
@@ -305,8 +299,7 @@ inline void EnsureTitleNinjaMesh()
 	FitTitleNinjaHeroBounds(mesh->GetVertices(), false, 0.0f, hero.minY, height);
 	hero.scale = (height > 0.001f) ? (kTargetHeightM / height) : 1.0f;
 
-	hero.animData.LoadAnimation(loadedPath, kTitleNinjaAnimKey);
-	aiAnimation* clip = PickMenuClip(hero.animData, hero.animClipIndex);
+	aiAnimation* clip = PickMenuClip(source.animData, hero.animClipIndex);
 	hero.bindPoseBones.Create();
 	hero.hasAnim = ClipMatchesSkeleton(*mesh, clip);
 	if (hero.hasAnim) {

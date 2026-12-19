@@ -66,6 +66,9 @@
     <ClInclude Include="scene\ShadowScene.h">
       <Filter>ソース ファイル\scene</Filter>
     </ClInclude>
+    <ClInclude Include="scene\DojoHud.h">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClInclude>
     <ClInclude Include="scene\MenuUi.h">
       <Filter>ソース ファイル\scene</Filter>
     </ClInclude>
@@ -114,6 +117,9 @@
     <ClInclude Include="scene\PlayerMesh.h">
       <Filter>ソース ファイル\scene</Filter>
     </ClInclude>
+    <ClInclude Include="scene\NinjaModel.h">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClInclude>
     <ClInclude Include="scene\LaneDemo.h">
       <Filter>ソース ファイル\scene</Filter>
     </ClInclude>
@@ -151,6 +157,9 @@
       <Filter>ソース ファイル\gameobject</Filter>
     </ClInclude>
     <ClInclude Include="system\WorldScanDrawer.h">
+      <Filter>ソース ファイル\fx</Filter>
+    </ClInclude>
+    <ClInclude Include="system\HallAir.h">
       <Filter>ソース ファイル\fx</Filter>
     </ClInclude>
     <ClInclude Include="system\BoxDrawer.h">
@@ -300,6 +309,9 @@
     <ClInclude Include="system\GameSettings.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
+    <ClInclude Include="system\Words.h">
+      <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
     <ClInclude Include="system\renderer.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
@@ -423,6 +435,9 @@
       <Filter>ソース ファイル\gameobject</Filter>
     </ClCompile>
     <ClCompile Include="system\WorldScanDrawer.cpp">
+      <Filter>ソース ファイル\fx</Filter>
+    </ClCompile>
+    <ClCompile Include="system\HallAir.cpp">
       <Filter>ソース ファイル\fx</Filter>
     </ClCompile>
     <ClCompile Include="system\BoxDrawer.cpp">
@@ -593,6 +608,24 @@
       <Filter>ソース ファイル\shader</Filter>
     </FxCompile>
     <FxCompile Include="shader\worldScanPS.hlsl">
+      <Filter>ソース ファイル\fx</Filter>
+    </FxCompile>
+    <FxCompile Include="shader\fullScreenVS.hlsl">
+      <Filter>ソース ファイル\fx</Filter>
+    </FxCompile>
+    <FxCompile Include="shader\hallAirPS.hlsl">
+      <Filter>ソース ファイル\fx</Filter>
+    </FxCompile>
+    <FxCompile Include="shader\hallGlowPS.hlsl">
+      <Filter>ソース ファイル\fx</Filter>
+    </FxCompile>
+    <FxCompile Include="shader\hallCompositePS.hlsl">
+      <Filter>ソース ファイル\fx</Filter>
+    </FxCompile>
+    <FxCompile Include="shader\windowLightVS.hlsl">
+      <Filter>ソース ファイル\fx</Filter>
+    </FxCompile>
+    <FxCompile Include="shader\windowBlockPS.hlsl">
       <Filter>ソース ファイル\fx</Filter>
     </FxCompile>
     <FxCompile Include="shader\worldScanVS.hlsl">

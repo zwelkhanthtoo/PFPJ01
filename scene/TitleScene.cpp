@@ -1,4 +1,4 @@
-#include	"TitleScene.h"
+﻿#include	"TitleScene.h"
 #include	"FrontStage.h"
 #include	"DojoPreload.h"
 #include	"MenuUi.h"
@@ -16,10 +16,10 @@
 #include	<Windows.h>
 
 namespace {
-	const char* kMenu[] = {
-		"START",
-		"OPTIONS",
-		"EXIT",
+	const Phrase* kMenu[] = {
+		&Words::GameStart,
+		&Words::Options,
+		&Words::ExitGame,
 	};
 	constexpr int kMenuCount = 3;
 	constexpr float kSkipDelay = 0.35f;
@@ -58,70 +58,48 @@ namespace {
 		return SmoothStep((t - start) / duration);
 	}
 
-	void DrawCenteredSpaced(const char* text, float y, ImVec4 color, float letterSpace)
+	// Latin reading of the title, letter-spaced. Returns the width.
+	float DrawReading(ImDrawList* dl, ImVec2 pos, float size, float space, ImU32 color)
 	{
-		ImFont* font = ImGui::GetFont();
-		float fontSize = ImGui::GetFontSize();
-		float width = 0.0f;
-		for (const char* p = text; *p; ++p) {
-			char ch[2] = { *p, '\0' };
-			width += font->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, ch).x;
-			width += (*p == ' ') ? letterSpace * 0.35f : letterSpace;
+		ImFont* font = UiMenuFont();
+		float x = pos.x;
+		for (const char* p = "SHIKAKU"; *p; ++p) {
+			const char ch[2] = { *p, '\0' };
+			UiPrint(dl, font, size, ImVec2(x, pos.y), color, ch);
+			x += UiMeasure(font, size, ch).x + space;
 		}
-		float sw = static_cast<float>(Application::GetWidth());
-		float x = (sw - width) * 0.5f;
-		ImDrawList* dl = ImGui::GetWindowDrawList();
-		ImU32 col = ImGui::ColorConvertFloat4ToU32(color);
-		for (const char* p = text; *p; ++p) {
-			char ch[2] = { *p, '\0' };
-			ImVec2 sz = font->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, ch);
-			dl->AddText(font, fontSize, ImVec2(x, y), col, ch);
-			x += sz.x + ((*p == ' ') ? letterSpace * 0.35f : letterSpace);
-		}
+		return x - space - pos.x;
 	}
 
+	// The kanji stand beside the ninja, one above the other, so they never cover him.
 	void DrawSplash(float timeSec, float titleAlpha, float promptAlpha, float lift, float letterSpace)
 	{
 		if (titleAlpha <= 0.01f && promptAlpha <= 0.01f) {
 			return;
 		}
-		float sw = static_cast<float>(Application::GetWidth());
-		float sh = static_cast<float>(Application::GetHeight());
-		ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
-		ImGui::SetNextWindowSize(ImVec2(sw, sh), ImGuiCond_Always);
-		ImGui::Begin("##TitleSplash", nullptr,
-			ImGuiWindowFlags_NoDecoration |
-			ImGuiWindowFlags_NoBackground |
-			ImGuiWindowFlags_NoNav |
-			ImGuiWindowFlags_NoInputs |
-			ImGuiWindowFlags_NoMove);
+		const float sw = static_cast<float>(Application::GetWidth());
+		const float sh = static_cast<float>(Application::GetHeight());
+		ImDrawList* dl = ImGui::GetBackgroundDrawList();
+		MenuDrawLeftVignette(0.55f, 0.55f * titleAlpha);
 
-		if (ImFont* titleFont = DebugUI::GetTitleFont()) {
-			ImGui::PushFont(titleFont);
-		}
-		float titleY = sh * 0.36f - lift;
-		DrawCenteredSpaced(
-			"S H I K A K U",
-			titleY,
-			ImVec4(0.96f, 0.96f, 0.94f, titleAlpha),
-			letterSpace);
-		if (DebugUI::GetTitleFont()) {
-			ImGui::PopFont();
-		}
+		ImFont* hero = UiHeroFont();
+		const float size = sh * 0.23f;
+		const float x = sw * 0.14f;
+		const float y = sh * 0.17f - lift;
+		UiPrint(dl, hero, size, ImVec2(x, y), UiColor::Washi(titleAlpha), UiText(u8"死"));
+		UiPrint(dl, hero, size, ImVec2(x, y + size * 1.04f), UiColor::Washi(titleAlpha), UiText(u8"角"));
+		const float readY = y + size * 2.04f + 34.0f;
+		const float readW = DrawReading(dl, ImVec2(x + 4.0f, readY), 26.0f, letterSpace, UiColor::Washi(titleAlpha));
+		UiBrush(dl, ImVec2(x - 6.0f, readY + 38.0f), readW + 40.0f, 7.0f, UiColor::Vermilion(titleAlpha), titleAlpha);
 
 		if (promptAlpha > 0.01f) {
-			if (ImFont* menuFont = DebugUI::GetMenuFont()) {
-				ImGui::PushFont(menuFont);
-			}
-			ImGui::SetCursorPosY(titleY + ImGui::GetFontSize() + 28.0f + lift * 0.35f);
-			float pulse = 0.55f + 0.45f * (sinf(timeSec * 3.0f) * 0.5f + 0.5f);
-			MenuDrawCentered("Click or press any key", ImVec4(0.78f, 0.76f, 0.70f, promptAlpha * pulse));
-			if (DebugUI::GetMenuFont()) {
-				ImGui::PopFont();
-			}
+			const float pulse = 0.60f + 0.40f * (sinf(timeSec * 3.0f) * 0.5f + 0.5f);
+			const char* prompt = Tr(Words::PressAnyKey);
+			ImFont* font = UiMenuFont();
+			const float w = UiMeasure(font, font->FontSize, prompt).x;
+			UiPrint(dl, font, font->FontSize, ImVec2((sw - w) * 0.5f, sh * 0.89f),
+				UiColor::Washi(promptAlpha * pulse), prompt);
 		}
-
-		ImGui::End();
 	}
 
 	void ConfirmMenu(int select)
@@ -209,7 +187,7 @@ void TitleScene::update(uint64_t deltatime)
 			return;
 		}
 	}
-#ifdef _DEBUG
+#ifdef DEV_SCENES
 	if (input.IsKeyTriggered(DIK_F8)) {
 		SceneManager::Request("TitleStageScene");
 		return;
@@ -294,8 +272,8 @@ void TitleScene::draw(uint64_t)
 	float titleFade = FadeWindow(menuT, 0.28f, 0.34f);
 	float lineFade = FadeWindow(menuT, 0.40f, 0.28f);
 	float footFade = FadeWindow(menuT, 0.78f, 0.22f);
-	MenuDrawLeftVignette(0.52f, 0.68f * vignette);
-	MenuDrawRightGlow(0.35f, 0.24f * vignette);
+	MenuDrawLeftVignette(0.60f, 0.80f * vignette);
+	MenuDrawRightGlow(0.35f, 0.16f * vignette);
 
 	float sw = static_cast<float>(Application::GetWidth());
 	float sh = static_cast<float>(Application::GetHeight());
@@ -308,60 +286,51 @@ void TitleScene::draw(uint64_t)
 		ImGuiWindowFlags_NoMove);
 
 	const CinematicMenuLayout layout = MenuCinematicLayout();
-	const float titleTop = layout.y + 8.0f;
+	ImDrawList* dl = ImGui::GetWindowDrawList();
 
-	float slide = (1.0f - titleFade) * -36.0f;
-	if (ImFont* titleFont = DebugUI::GetTitleFont()) {
-		ImGui::PushFont(titleFont);
-	}
-	ImGui::SetCursorScreenPos(ImVec2(layout.x + slide, titleTop));
-	MenuDrawSpacedTitle("S H I K A K U", ImVec4(0.96f, 0.96f, 0.94f, titleFade), 7.0f);
-	if (DebugUI::GetTitleFont()) {
-		ImGui::PopFont();
-	}
+	CinematicMenuLayout headLayout = layout;
+	headLayout.x += (1.0f - titleFade) * -36.0f;
+	const char* title = UiText(u8"死角");
+	MenuDrawHeading(title, headLayout, UiColor::Washi(titleFade));
+	ImFont* titleFont = UiTitleFont();
+	const float titleW = UiMeasure(titleFont, titleFont->FontSize, title).x;
+	DrawReading(
+		dl,
+		ImVec2(headLayout.x + titleW + 24.0f, headLayout.y + titleFont->FontSize - 32.0f),
+		22.0f, 7.0f, UiColor::Ash(titleFade));
+	UiPrint(
+		dl, UiBodyFont(), 20.0f,
+		ImVec2(layout.x + (1.0f - lineFade) * -24.0f, layout.y + 82.0f),
+		UiColor::Ash(lineFade), Tr(Words::Tagline));
 
-	if (ImFont* menuFont = DebugUI::GetMenuFont()) {
-		ImGui::PushFont(menuFont);
-	}
-	ImGui::SetCursorScreenPos(ImVec2(layout.x + (1.0f - lineFade) * -24.0f, titleTop + 72.0f));
-	ImGui::TextColored(ImVec4(0.58f, 0.58f, 0.56f, lineFade), "Infiltrate the castle. Do not be seen.");
-
-	float rowY = titleTop + 128.0f;
-	float pulse = 0.72f + 0.28f * (sinf(m_timeSec * 4.0f) * 0.5f + 0.5f);
+	float rowY = layout.y + 146.0f;
 	for (int i = 0; i < kMenuCount; ++i) {
 		float rowFade = FadeWindow(menuT, 0.46f + static_cast<float>(i) * 0.07f, 0.26f);
 		CinematicMenuLayout rowLayout = layout;
 		rowLayout.x += (1.0f - rowFade) * -32.0f;
-		bool clicked = MenuDrawCinematicRow(kMenu[i], i, &m_select, pulse, rowLayout, rowY, rowFade);
+		bool clicked = MenuDrawCinematicRow(Tr(*kMenu[i]), i, &m_select, 1.0f, rowLayout, rowY, rowFade);
 		if (!m_fading && clicked) {
 			ConfirmMenu(i);
 		}
 		rowY += layout.rowH;
 	}
 
-	ImGui::SetCursorScreenPos(ImVec2(layout.x, sh - 48.0f));
+	const ImVec2 notePos(layout.x, sh - 76.0f);
 	if (!TitleNinjaHero().ready && m_loadNinja) {
-		ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.35f, footFade), "%s", TitleNinjaLoadNote());
+		UiPrint(dl, UiBodyFont(), 18.0f, notePos, UiColor::Alarm(footFade), TitleNinjaLoadNote());
 	}
-	else if (TitleNinjaHero().ready && TitleNinjaLoadNote()[0] != '\0') {
 #ifdef _DEBUG
-		ImGui::TextColored(ImVec4(0.38f, 0.55f, 0.48f, 0.85f * footFade), "%s", TitleNinjaLoadNote());
-#endif
+	else if (TitleNinjaHero().ready) {
+		UiPrint(dl, UiBodyFont(), 18.0f, notePos, UiColor::Ash(0.6f * footFade), TitleNinjaLoadNote());
 	}
-	else {
-		ImGui::TextColored(ImVec4(0.55f, 0.55f, 0.50f, 0.85f * footFade), "Loading ninja.fbx...");
-	}
-
-	ImGui::SetCursorScreenPos(ImVec2(layout.x, sh - 28.0f));
-#ifdef _DEBUG
-	ImGui::TextColored(ImVec4(0.42f, 0.42f, 0.40f, footFade), "W/S  Enter  Esc: Quit    F8: Hero editor    F9: Dev hub");
-#else
-	ImGui::TextColored(ImVec4(0.42f, 0.42f, 0.40f, footFade), "W/S  Enter  Esc: Quit");
 #endif
 
-	if (DebugUI::GetMenuFont()) {
-		ImGui::PopFont();
-	}
+	MenuDrawFooter(Tr(Words::TitleKeys), layout, footFade);
+#ifdef DEV_SCENES
+	UiKeyText(
+		dl, UiBodyFont(), 18.0f, ImVec2(layout.x + 480.0f, sh - 44.0f),
+		UiColor::Ash(0.9f * footFade), "[F8] Hero editor    [F9] Dev hub");
+#endif
 
 	ImGui::End();
 }

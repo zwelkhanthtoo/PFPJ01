@@ -33,6 +33,21 @@ bool CStaticMeshRenderer::Init(CStaticMesh& mesh)
 	return true;
 }
 
+std::vector<std::unique_ptr<CTexture>> CStaticMeshRenderer::ShareTextures() const
+{
+	std::vector<std::unique_ptr<CTexture>> shared;
+	for (const auto& tex : m_DiffuseTextures) {
+		if (!tex) {
+			shared.push_back(nullptr);
+			continue;
+		}
+		auto copy = std::make_unique<CTexture>();
+		copy->ShareFrom(*tex);
+		shared.push_back(std::move(copy));
+	}
+	return shared;
+}
+
 void CStaticMeshRenderer::Draw()
 {
 	// インデックスバッファ・頂点バッファをセット

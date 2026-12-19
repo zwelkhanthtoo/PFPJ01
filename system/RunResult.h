@@ -1,9 +1,11 @@
 #pragma once
+#include "Words.h"
 
 struct RunResult {
 	bool cleared = false;
 	float timeSec = 0.0f;
-	const char* reason = "";
+	const char* reason = "-";              // dev scenes, English only
+	const Phrase* reasonWords = nullptr;   // used instead when set
 	char grade = '-';
 	int loudSteps = 0;
 	int scanCount = 0;

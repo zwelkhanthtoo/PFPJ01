@@ -35,6 +35,9 @@ public:
 
 	void Load(std::string filename, std::string texturedirectory = "");
 
+	// Copies an already loaded mesh without reading the file again. Textures are shared.
+	void CopyFrom(const CAnimationMesh& source);
+
 	// 階層構造を考慮したボーンコンビネーション行列を更新
 	void UpdateBoneMatrix(CTreeNode<std::string>* ptree, Matrix4x4 matrix);		// 20240714 DX化	
 

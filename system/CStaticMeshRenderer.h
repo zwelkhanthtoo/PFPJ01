@@ -15,6 +15,7 @@ class CStaticMeshRenderer : public CMeshRenderer
 public:	
 	bool Init(CStaticMesh& mesh);
 	void Draw();
+	std::vector<std::unique_ptr<CTexture>> ShareTextures() const;
 	bool EnsureDiffuseFromFile(const std::string& path);
 	void ApplyMenuHeroMaterials();
 	void ApplyStageMaterials();

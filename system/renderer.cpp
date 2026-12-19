@@ -32,6 +32,13 @@ ComPtr<ID3D11Buffer> Renderer::m_MaterialBuffer;
 ComPtr<ID3D11Buffer> Renderer::m_LightBuffer;
 ComPtr<ID3D11Buffer> Renderer::m_RoomLampBuffer;
 ROOM_LAMPS Renderer::m_RoomLamps{};
+ComPtr<ID3D11Buffer> Renderer::m_LanternBuffer;
+ComPtr<ID3D11Buffer> Renderer::m_LocalShadowBuffer;
+LOCAL_SHADOWS Renderer::m_LocalShadows{};
+ComPtr<ID3D11Texture2D> Renderer::m_LocalShadowTex;
+ComPtr<ID3D11DepthStencilView> Renderer::m_LocalShadowDSV[kLocalShadows];
+ComPtr<ID3D11ShaderResourceView> Renderer::m_LocalShadowSRV;
+ComPtr<ID3D11SamplerState> Renderer::m_LocalShadowSampler;
 ComPtr<ID3D11Buffer> Renderer::m_LightViewProjBuffer;
 ComPtr<ID3D11Texture2D> Renderer::m_WindowLightTex;
 ComPtr<ID3D11RenderTargetView> Renderer::m_WindowLightRTV;
@@ -272,6 +279,50 @@ void Renderer::Init()
     m_DeviceContext->VSSetConstantBuffers(8, 1, m_RoomLampBuffer.GetAddressOf());
     m_DeviceContext->PSSetConstantBuffers(8, 1, m_RoomLampBuffer.GetAddressOf());
 
+    bufferDesc.ByteWidth = sizeof(LANTERN);
+    m_Device->CreateBuffer(&bufferDesc, nullptr, m_LanternBuffer.GetAddressOf());
+    SetLantern(LANTERN{});
+
+    bufferDesc.ByteWidth = sizeof(LOCAL_SHADOWS);
+    m_Device->CreateBuffer(&bufferDesc, nullptr, m_LocalShadowBuffer.GetAddressOf());
+    m_DeviceContext->PSSetConstantBuffers(11, 1, m_LocalShadowBuffer.GetAddressOf());
+
+    D3D11_TEXTURE2D_DESC shadowDesc{};
+    shadowDesc.Width = 1024;
+    shadowDesc.Height = 1024;
+    shadowDesc.MipLevels = 1;
+    shadowDesc.ArraySize = kLocalShadows;
+    shadowDesc.Format = DXGI_FORMAT_R32_TYPELESS;
+    shadowDesc.SampleDesc.Count = 1;
+    shadowDesc.Usage = D3D11_USAGE_DEFAULT;
+    shadowDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL | D3D11_BIND_SHADER_RESOURCE;
+    m_Device->CreateTexture2D(&shadowDesc, nullptr, m_LocalShadowTex.GetAddressOf());
+    for (int i = 0; i < kLocalShadows; ++i) {
+        D3D11_DEPTH_STENCIL_VIEW_DESC dsvDesc{};
+        dsvDesc.Format = DXGI_FORMAT_D32_FLOAT;
+        dsvDesc.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2DARRAY;
+        dsvDesc.Texture2DArray.FirstArraySlice = i;
+        dsvDesc.Texture2DArray.ArraySize = 1;
+        m_Device->CreateDepthStencilView(m_LocalShadowTex.Get(), &dsvDesc, m_LocalShadowDSV[i].GetAddressOf());
+    }
+    D3D11_SHADER_RESOURCE_VIEW_DESC shadowSrvDesc{};
+    shadowSrvDesc.Format = DXGI_FORMAT_R32_FLOAT;
+    shadowSrvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2DARRAY;
+    shadowSrvDesc.Texture2DArray.MipLevels = 1;
+    shadowSrvDesc.Texture2DArray.ArraySize = kLocalShadows;
+    m_Device->CreateShaderResourceView(m_LocalShadowTex.Get(), &shadowSrvDesc, m_LocalShadowSRV.GetAddressOf());
+
+    D3D11_SAMPLER_DESC shadowSamp{};
+    shadowSamp.Filter = D3D11_FILTER_COMPARISON_MIN_MAG_LINEAR_MIP_POINT;
+    shadowSamp.AddressU = D3D11_TEXTURE_ADDRESS_CLAMP;
+    shadowSamp.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
+    shadowSamp.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+    shadowSamp.ComparisonFunc = D3D11_COMPARISON_LESS_EQUAL;
+    shadowSamp.MaxLOD = D3D11_FLOAT32_MAX;
+    m_Device->CreateSamplerState(&shadowSamp, m_LocalShadowSampler.GetAddressOf());
+    m_LocalShadows = {};
+    EndLocalShadows();
+
     bufferDesc.ByteWidth = sizeof(Matrix4x4);
     m_Device->CreateBuffer(&bufferDesc, nullptr, m_LightViewProjBuffer.GetAddressOf());
     Matrix4x4 lightVP = Matrix4x4::Identity;
@@ -331,6 +382,14 @@ void Renderer::Dispose()
     m_ProjectionBuffer.Reset();
     m_LightBuffer.Reset();
     m_RoomLampBuffer.Reset();
+    m_LanternBuffer.Reset();
+    m_LocalShadowBuffer.Reset();
+    m_LocalShadowSampler.Reset();
+    m_LocalShadowSRV.Reset();
+    for (auto& dsv : m_LocalShadowDSV) {
+        dsv.Reset();
+    }
+    m_LocalShadowTex.Reset();
     m_LightViewProjBuffer.Reset();
     m_WindowLightSampler.Reset();
     m_WindowLightDSV.Reset();
@@ -368,6 +427,9 @@ void Renderer::Begin()
     if (m_RoomLampBuffer) {
         m_DeviceContext->UpdateSubresource(m_RoomLampBuffer.Get(), 0, nullptr, &m_RoomLamps, 0, 0);
     }
+    SetLantern(LANTERN{});
+    m_LocalShadows = {};
+    EndLocalShadows();
     BindMainTargets(true);
     m_DeviceContext->ClearRenderTargetView(m_RenderTargetView.Get(), m_clearColor);
     m_DeviceContext->ClearDepthStencilView(m_DepthStencilView.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
@@ -536,9 +598,76 @@ void Renderer::SetRoomLamps(const ROOM_LAMPS& lamps)
     m_DeviceContext->PSSetConstantBuffers(8, 1, m_RoomLampBuffer.GetAddressOf());
 }
 
+void Renderer::SetLantern(const LANTERN& lantern)
+{
+    if (!m_LanternBuffer) {
+        return;
+    }
+    m_DeviceContext->UpdateSubresource(m_LanternBuffer.Get(), 0, nullptr, &lantern, 0, 0);
+    m_DeviceContext->PSSetConstantBuffers(10, 1, m_LanternBuffer.GetAddressOf());
+}
+
+void Renderer::BeginLocalShadow(int index, const Vector3& eye, const Vector3& dir, float fov, float farZ)
+{
+    const float nearZ = 0.12f;
+    ID3D11ShaderResourceView* nullSrv = nullptr;
+    m_DeviceContext->PSSetShaderResources(2, 1, &nullSrv);
+
+    Vector3 up = fabsf(dir.y) > 0.95f ? Vector3(0.0f, 0.0f, 1.0f) : Vector3(0.0f, 1.0f, 0.0f);
+    Matrix4x4 view = DirectX::XMMatrixLookAtLH(eye, eye + dir, up);
+    Matrix4x4 proj = DirectX::XMMatrixPerspectiveFovLH(fov, 1.0f, nearZ, farZ);
+    SetViewMatrix(&view);
+    SetProjectionMatrix(&proj);
+    m_LocalShadows.viewProj[index] = proj.Transpose() * view.Transpose();
+    m_LocalShadows.depth[index][0] = farZ / (farZ - nearZ);
+    m_LocalShadows.depth[index][1] = -nearZ * farZ / (farZ - nearZ);
+    m_LocalShadows.depth[index][2] = 1.0f;
+    m_LocalShadows.depth[index][3] = 0.5f / tanf(fov * 0.5f);
+
+    m_DeviceContext->OMSetRenderTargets(0, nullptr, m_LocalShadowDSV[index].Get());
+    m_DeviceContext->ClearDepthStencilView(m_LocalShadowDSV[index].Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
+    D3D11_VIEWPORT viewport{};
+    viewport.Width = 1024.0f;
+    viewport.Height = 1024.0f;
+    viewport.MaxDepth = 1.0f;
+    m_DeviceContext->RSSetViewports(1, &viewport);
+    SetBlendState(BS_NONE);
+    SetDepthEnable(true);
+    DisableCulling(false);
+}
+
+void Renderer::EndLocalShadows()
+{
+    if (!m_LocalShadowBuffer) {
+        return;
+    }
+    BindMainTargets(true);
+    D3D11_VIEWPORT viewport{};
+    viewport.Width = static_cast<FLOAT>(Application::GetWidth());
+    viewport.Height = static_cast<FLOAT>(Application::GetHeight());
+    viewport.MaxDepth = 1.0f;
+    m_DeviceContext->RSSetViewports(1, &viewport);
+    SetBlendState(BS_ALPHABLEND);
+    SetDepthEnable(true);
+    DisableCulling(true);
+    m_DeviceContext->UpdateSubresource(m_LocalShadowBuffer.Get(), 0, nullptr, &m_LocalShadows, 0, 0);
+    m_DeviceContext->PSSetConstantBuffers(11, 1, m_LocalShadowBuffer.GetAddressOf());
+    m_DeviceContext->PSSetShaderResources(2, 1, m_LocalShadowSRV.GetAddressOf());
+    m_DeviceContext->PSSetSamplers(2, 1, m_LocalShadowSampler.GetAddressOf());
+}
+
 void Renderer::SetShojiShadow(float enabled)
 {
     m_RoomLamps.shojiShadow = enabled;
+    if (!m_RoomLampBuffer) {
+        return;
+    }
+    m_DeviceContext->UpdateSubresource(m_RoomLampBuffer.Get(), 0, nullptr, &m_RoomLamps, 0, 0);
+}
+
+void Renderer::SetMood(float mood)
+{
+    m_RoomLamps.mood = mood;
     if (!m_RoomLampBuffer) {
         return;
     }

@@ -3,7 +3,7 @@
 #include	"../system/SphereDrawer.h"
 #include	"../system/renderer.h"
 
-void DrawNightHall(bool paperScreens, bool backWall, bool roomLamps, bool skyMoon, bool floor) 
+void DrawNightHall(bool paperScreens, bool backWall, bool roomLamps, bool skyMoon, bool floor, bool rightPole) 
 {
 	if (roomLamps) {
 		ROOM_LAMPS lamps{};
@@ -50,10 +50,12 @@ void DrawNightHall(bool paperScreens, bool backWall, bool roomLamps, bool skyMoo
 		1.2f, 6.0f, 1.2f,
 		Color(0.38f, 0.26f, 0.18f, 1.0f),
 		-10.0f, 3.0f, 1.5f);
-	BoxDrawerDraw(
-		1.2f, 6.0f, 1.2f,
-		Color(0.38f, 0.26f, 0.18f, 1.0f),
-		10.0f, 3.0f, 1.5f);
+	if (rightPole) {
+		BoxDrawerDraw(
+			1.2f, 6.0f, 1.2f,
+			Color(0.38f, 0.26f, 0.18f, 1.0f),
+			10.0f, 3.0f, 1.5f);
+	}
 
 	if (roomLamps) {
 		BoxDrawerDraw(

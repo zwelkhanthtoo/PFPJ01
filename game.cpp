@@ -6,12 +6,15 @@
 #include	"fpscontrol.h"
 #include	"system/Inputmanager.h"
 #include	"system/Audio.h"
+#include	"system/GameSettings.h"
 
 void gameinit() 
 {
 	// ?????_?????????    
+	GameSettings::Get().LoadLanguage();
 	Renderer::Init();
 	Audio::Get().Init();
+	Audio::Get().PreloadAll();
 
 	// DirectInput???????
 	CDirectInput::GetInstance().Init(Application::GetHInstance(), 

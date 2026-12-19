@@ -26,6 +26,9 @@ public:
 	bool Init();
 	void Shutdown();
 
+	// Decodes every clip on a worker thread. A clip that is needed sooner is waited for.
+	void PreloadAll();
+
 	void PlayMusic(const char* path, float volume = 0.32f);
 	void StopMusic();
 	void SetPaused(bool paused);

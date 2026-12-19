@@ -1,4 +1,4 @@
-#include "LoadScene.h"
+﻿#include "LoadScene.h"
 #include "DojoPreload.h"
 #include "FrontStage.h"
 #include "MenuUi.h"
@@ -45,15 +45,18 @@ void LoadScene::draw(uint64_t)
 
 	MenuBeginCinematic("##Load");
 	const CinematicMenuLayout layout = MenuCinematicLayout();
-	if (ImFont* menuFont = DebugUI::GetMenuFont()) {
-		ImGui::PushFont(menuFont);
-	}
-	float pulse = 0.55f + 0.45f * (sinf(m_timeSec * 3.0f) * 0.5f + 0.5f);
-	ImGui::SetCursorScreenPos(ImVec2(layout.x, layout.y + 8.0f));
-	ImGui::TextColored(ImVec4(0.96f, 0.96f, 0.94f, pulse), "Loading");
-	if (DebugUI::GetMenuFont()) {
-		ImGui::PopFont();
-	}
+	MenuDrawHeading(Tr(Words::NowLoading), layout, UiColor::Washi());
+
+	// One brush stroke, drawn further with every file loaded.
+	ImDrawList* dl = ImGui::GetWindowDrawList();
+	const ImVec2 from(layout.x, layout.y + 96.0f);
+	const float done = static_cast<float>(m_step) / static_cast<float>(kDojoPreloadSteps);
+	dl->AddLine(
+		ImVec2(from.x, from.y + 6.0f), ImVec2(from.x + layout.width, from.y + 6.0f),
+		UiColor::Washi(0.18f), 2.0f);
+	UiBrush(dl, from, layout.width, 12.0f, UiColor::Vermilion(), (std::min)(1.0f, done));
+
+	MenuDrawFooter(Tr(Words::LoadKeys), layout);
 	ImGui::End();
 	m_shown = true;
 }

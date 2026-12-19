@@ -1,5 +1,6 @@
 ﻿#include	<vector>
 #include	<string>
+#include	<filesystem>
 #include	"dx11helper.h"
 
 #pragma comment(lib,"d3dcompiler.lib")
@@ -51,6 +52,27 @@ bool readShader(const char* csoName, std::vector<unsigned char>& byteArray)
 	return true;
 }
 
+// The build writes shader/cso/<name>.cso. Returns its path, or an empty string when it is
+// missing or older than the source, so an edited .hlsl still works without a rebuild.
+static std::string FindCompiledShader(const char* szFileName)
+{
+	namespace fs = std::filesystem;
+	const fs::path source(szFileName);
+	const fs::path compiled = source.parent_path() / "cso" / (source.stem().string() + ".cso");
+	std::error_code ec;
+	const auto built = fs::last_write_time(compiled, ec);
+	if (ec) {
+		return "";
+	}
+	for (const fs::path& input : { source, source.parent_path() / "common.hlsl", source.parent_path() / "hallLight.hlsli" }) {
+		const auto edited = fs::last_write_time(input, ec);
+		if (!ec && edited > built) {
+			return "";
+		}
+	}
+	return compiled.string();
+}
+
 //--------------------------------------------------------------------------------------
 // シェーダーをファイル拡張子に合わせてコンパイル
 //--------------------------------------------------------------------------------------
@@ -60,9 +82,16 @@ HRESULT CompileShader(const char* szFileName, LPCSTR szEntryPoint, LPCSTR szShad
 	static std::vector<unsigned char> byteArray;
 	*ppBlobOut = nullptr;
 
-	std::string extname = GetFileExt(szFileName);
-	if (extname == "cso") {
-		bool sts = readShader(szFileName, byteArray);
+	std::string path = szFileName;
+	if (GetFileExt(szFileName) == "hlsl") {
+		const std::string compiled = FindCompiledShader(szFileName);
+		if (!compiled.empty()) {
+			path = compiled;
+		}
+	}
+
+	if (GetFileExt(path.c_str()) == "cso") {
+		bool sts = readShader(path.c_str(), byteArray);
 		if (!sts) {
 			FILE* fp;
 			fopen_s(&fp, "debug.txt", "a");
@@ -182,7 +211,7 @@ bool CreateVertexShader(
 		ppVertexLayout);
 	if (FAILED(hr)) {
 		MessageBoxW(nullptr, L"CreateInputLayout error", L"error", MB_OK);
-		pBlob->Release();
+		if (pBlob)pBlob->Release();
 		return false;
 	}
 

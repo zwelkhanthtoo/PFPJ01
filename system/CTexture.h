@@ -26,6 +26,15 @@ public:
 
 	bool Load(const std::u8string& filename);		// 20250711
 
+	// Uses the same GPU texture as another CTexture.
+	void ShareFrom(const CTexture& other) {
+		m_texname = other.m_texname;
+		m_srv = other.m_srv;
+		m_width = other.m_width;
+		m_height = other.m_height;
+		m_bpp = other.m_bpp;
+	}
+
 	bool IsLoaded() const { return m_srv != nullptr; }
 
 	void SetGPU();

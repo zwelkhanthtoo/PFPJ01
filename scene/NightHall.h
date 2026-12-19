@@ -6,5 +6,5 @@ inline float& NightHallClock()
 	return seconds;
 }
 
-void DrawNightHall(bool paperScreens = true, bool backWall = true, bool roomLamps = true, bool skyMoon = true, bool floor = true);
+void DrawNightHall(bool paperScreens = true, bool backWall = true, bool roomLamps = true, bool skyMoon = true, bool floor = true, bool rightPole = true);
 void DrawNightHallTitle();

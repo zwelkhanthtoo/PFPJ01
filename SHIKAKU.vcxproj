@@ -26,6 +26,12 @@
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
     <ProjectName>SHIKAKU</ProjectName>
   </PropertyGroup>
+  <!-- Prototype scenes (Wall, Shadow, Lane, WorldScan, Backrooms, Bloom, DevTitle, DemoSelect, TitleStage).
+       On in Debug, off in Release. Override with: msbuild /p:DevScenes=true -->
+  <PropertyGroup Label="DevScenes">
+    <DevScenes Condition="'$(DevScenes)'=='' and '$(Configuration)'=='Debug'">true</DevScenes>
+    <DevScenes Condition="'$(DevScenes)'==''">false</DevScenes>
+  </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
@@ -145,6 +151,22 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
   </ItemDefinitionGroup>
+  <!-- Shaders are compiled here, not at run time. CompileShader in dx11helper.cpp reads shader\cso. -->
+  <ItemDefinitionGroup>
+    <FxCompile>
+      <ShaderModel>5.0</ShaderModel>
+      <EntryPointName>main</EntryPointName>
+      <DisableOptimizations>false</DisableOptimizations>
+      <EnableDebuggingInformation>false</EnableDebuggingInformation>
+      <AdditionalOptions>/Ges /O1 %(AdditionalOptions)</AdditionalOptions>
+      <ObjectFileOutput>$(ProjectDir)shader\cso\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(DevScenes)'=='true'">
+    <ClCompile>
+      <PreprocessorDefinitions>DEV_SCENES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="Application.h" />
     <ClInclude Include="fpscontrol.h" />
@@ -158,6 +180,7 @@
     <ClInclude Include="gameobject\wall.h" />
     <ClInclude Include="main.h" />
     <ClInclude Include="scene\OptionsScene.h" />
+    <ClInclude Include="scene\DojoHud.h" />
     <ClInclude Include="scene\MenuUi.h" />
     <ClInclude Include="scene\DojoScene.h" />
     <ClInclude Include="scene\ShadowScene.h" />
@@ -175,6 +198,7 @@
     <ClInclude Include="scene\WorldScanScene.h" />
     <ClInclude Include="scene\BackroomsScene.h" />
     <ClInclude Include="scene\LaneScene.h" />
+    <ClInclude Include="scene\NinjaModel.h" />
     <ClInclude Include="scene\PlayerMesh.h" />
     <ClInclude Include="scene\LaneDemo.h" />
     <ClInclude Include="scene\DemoSelectScene.h" />
@@ -182,6 +206,7 @@
     <ClInclude Include="scene\LoadScene.h" />
     <ClInclude Include="scene\SceneBloom.h" />
     <ClInclude Include="system\GameSettings.h" />
+    <ClInclude Include="system\Words.h" />
     <ClInclude Include="system\AimOrientation.h" />
     <ClInclude Include="system\AssimpPerse.h" />
     <ClInclude Include="system\BoneCombMatrix.h" />
@@ -247,32 +272,59 @@
     <ClInclude Include="system\TriangleDrawer.h" />
     <ClInclude Include="system\utility.h" />
     <ClInclude Include="system\WorldScanDrawer.h" />
+    <ClInclude Include="system\HallAir.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Application.cpp" />
     <ClCompile Include="game.cpp" />
-    <ClCompile Include="gameobject\enemy.cpp" />
-    <ClCompile Include="gameobject\field.cpp" />
+    <ClCompile Include="gameobject\enemy.cpp">
+      <ExcludedFromBuild Condition="'$(DevScenes)'!='true'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="gameobject\field.cpp">
+      <ExcludedFromBuild Condition="'$(DevScenes)'!='true'">true</ExcludedFromBuild>
+    </ClCompile>
     <ClCompile Include="gameobject\guard.cpp" />
     <ClCompile Include="gameobject\ninja.cpp" />
-    <ClCompile Include="gameobject\player.cpp" />
-    <ClCompile Include="gameobject\wall.cpp" />
+    <ClCompile Include="gameobject\player.cpp">
+      <ExcludedFromBuild Condition="'$(DevScenes)'!='true'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="gameobject\wall.cpp">
+      <ExcludedFromBuild Condition="'$(DevScenes)'!='true'">true</ExcludedFromBuild>
+    </ClCompile>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="scene\OptionsScene.cpp" />
     <ClCompile Include="scene\NightHall.cpp" />
     <ClCompile Include="scene\DojoScene.cpp" />
-    <ClCompile Include="scene\ShadowScene.cpp" />
+    <ClCompile Include="scene\ShadowScene.cpp">
+      <ExcludedFromBuild Condition="'$(DevScenes)'!='true'">true</ExcludedFromBuild>
+    </ClCompile>
     <ClCompile Include="scene\ResultScene.cpp" />
     <ClCompile Include="scene\TitleScene.cpp" />
-    <ClCompile Include="scene\DevTitleScene.cpp" />
-    <ClCompile Include="scene\TitleStageScene.cpp" />
-    <ClCompile Include="scene\WallScene.cpp" />
-    <ClCompile Include="scene\WorldScanScene.cpp" />
-    <ClCompile Include="scene\BackroomsScene.cpp" />
-    <ClCompile Include="scene\LaneScene.cpp" />
-    <ClCompile Include="scene\DemoSelectScene.cpp" />
+    <ClCompile Include="scene\DevTitleScene.cpp">
+      <ExcludedFromBuild Condition="'$(DevScenes)'!='true'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="scene\TitleStageScene.cpp">
+      <ExcludedFromBuild Condition="'$(DevScenes)'!='true'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="scene\WallScene.cpp">
+      <ExcludedFromBuild Condition="'$(DevScenes)'!='true'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="scene\WorldScanScene.cpp">
+      <ExcludedFromBuild Condition="'$(DevScenes)'!='true'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="scene\BackroomsScene.cpp">
+      <ExcludedFromBuild Condition="'$(DevScenes)'!='true'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="scene\LaneScene.cpp">
+      <ExcludedFromBuild Condition="'$(DevScenes)'!='true'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="scene\DemoSelectScene.cpp">
+      <ExcludedFromBuild Condition="'$(DevScenes)'!='true'">true</ExcludedFromBuild>
+    </ClCompile>
     <ClCompile Include="scene\LoadScene.cpp" />
-    <ClCompile Include="scene\SceneBloom.cpp" />
+    <ClCompile Include="scene\SceneBloom.cpp">
+      <ExcludedFromBuild Condition="'$(DevScenes)'!='true'">true</ExcludedFromBuild>
+    </ClCompile>
     <ClCompile Include="system\AssimpPerse.cpp" />
     <ClCompile Include="system\Audio.cpp" />
     <ClCompile Include="system\BoneCombMatrix.cpp" />
@@ -318,6 +370,7 @@
     <ClCompile Include="system\TriangleDrawer.cpp" />
     <ClCompile Include="system\utility.cpp" />
     <ClCompile Include="system\WorldScanDrawer.cpp" />
+    <ClCompile Include="system\HallAir.cpp" />
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="shader\common.hlsl">
@@ -327,22 +380,13 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </FxCompile>
     <FxCompile Include="shader\GeometryShader.hlsl">
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ShaderType>Geometry</ShaderType>
     </FxCompile>
     <FxCompile Include="shader\unlitTexturePS.hlsl">
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ShaderType>Pixel</ShaderType>
     </FxCompile>
     <FxCompile Include="shader\unlitTextureVS.hlsl">
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ShaderType>Vertex</ShaderType>
     </FxCompile>
     <FxCompile Include="shader\vertexLightingOneSkinVS.hlsl">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
@@ -351,58 +395,50 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </FxCompile>
     <FxCompile Include="shader\playerSkinVS.hlsl">
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ShaderType>Vertex</ShaderType>
     </FxCompile>
     <FxCompile Include="shader\playerSkinWindowVS.hlsl">
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ShaderType>Vertex</ShaderType>
     </FxCompile>
     <FxCompile Include="shader\menuHeroOneSkinVS.hlsl">
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ShaderType>Vertex</ShaderType>
     </FxCompile>
     <FxCompile Include="shader\menuHeroPS.hlsl">
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ShaderType>Pixel</ShaderType>
     </FxCompile>
     <FxCompile Include="shader\vertexLightingPS.hlsl">
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ShaderType>Pixel</ShaderType>
     </FxCompile>
     <FxCompile Include="shader\vertexLightingVS.hlsl">
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ShaderType>Vertex</ShaderType>
+    </FxCompile>
+    <FxCompile Include="shader\windowLightVS.hlsl">
+      <ShaderType>Vertex</ShaderType>
+    </FxCompile>
+    <FxCompile Include="shader\windowBlockPS.hlsl">
+      <ShaderType>Pixel</ShaderType>
+    </FxCompile>
+    <FxCompile Include="shader\fullScreenVS.hlsl">
+      <ShaderType>Vertex</ShaderType>
+    </FxCompile>
+    <FxCompile Include="shader\hallAirPS.hlsl">
+      <ShaderType>Pixel</ShaderType>
+    </FxCompile>
+    <FxCompile Include="shader\hallGlowPS.hlsl">
+      <ShaderType>Pixel</ShaderType>
+    </FxCompile>
+    <FxCompile Include="shader\hallCompositePS.hlsl">
+      <ShaderType>Pixel</ShaderType>
     </FxCompile>
     <FxCompile Include="shader\worldScanPS.hlsl">
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ShaderType>Pixel</ShaderType>
     </FxCompile>
     <FxCompile Include="shader\worldScanVS.hlsl">
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ShaderType>Vertex</ShaderType>
     </FxCompile>
     <FxCompile Include="shader\bloomVS.hlsl">
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ShaderType>Vertex</ShaderType>
+      <ExcludedFromBuild Condition="'$(DevScenes)'!='true'">true</ExcludedFromBuild>
     </FxCompile>
     <FxCompile Include="shader\bloomAtomVS.hlsl">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
@@ -411,22 +447,16 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </FxCompile>
     <FxCompile Include="shader\bloomPhongVS.hlsl">
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ShaderType>Vertex</ShaderType>
+      <ExcludedFromBuild Condition="'$(DevScenes)'!='true'">true</ExcludedFromBuild>
     </FxCompile>
     <FxCompile Include="shader\bloomPhongSpecularPS.hlsl">
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ShaderType>Pixel</ShaderType>
+      <ExcludedFromBuild Condition="'$(DevScenes)'!='true'">true</ExcludedFromBuild>
     </FxCompile>
     <FxCompile Include="shader\bloomPhongShadingPS.hlsl">
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ShaderType>Pixel</ShaderType>
+      <ExcludedFromBuild Condition="'$(DevScenes)'!='true'">true</ExcludedFromBuild>
     </FxCompile>
     <FxCompile Include="shader\bloomCopyPS.hlsl">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
@@ -435,23 +465,20 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </FxCompile>
     <FxCompile Include="shader\bloomCompositePS.hlsl">
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ShaderType>Pixel</ShaderType>
+      <ExcludedFromBuild Condition="'$(DevScenes)'!='true'">true</ExcludedFromBuild>
     </FxCompile>
     <FxCompile Include="shader\bloomLuminancePS.hlsl">
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ShaderType>Pixel</ShaderType>
+      <ExcludedFromBuild Condition="'$(DevScenes)'!='true'">true</ExcludedFromBuild>
     </FxCompile>
     <FxCompile Include="shader\bloomKawasePS.hlsl">
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ShaderType>Pixel</ShaderType>
+      <ExcludedFromBuild Condition="'$(DevScenes)'!='true'">true</ExcludedFromBuild>
     </FxCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="shader\hallLight.hlsli" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

@@ -97,6 +97,16 @@ void CStaticMesh::FinishAssimpImport()
 	}
 }
 
+void CStaticMesh::CopyLoadedData(const CStaticMesh& source, std::vector<std::unique_ptr<CTexture>> textures)
+{
+	m_vertices = source.m_vertices;
+	m_indices = source.m_indices;
+	m_materials = source.m_materials;
+	m_diffusetexturenames = source.m_diffusetexturenames;
+	m_subsets = source.m_subsets;
+	m_diffusetextures = std::move(textures);
+}
+
 void CStaticMesh::Load(std::string filename, std::string texturedirectory)
 {
 	GM31::GE::myAssimp::GetModelData(filename, texturedirectory);

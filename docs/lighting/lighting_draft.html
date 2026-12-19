@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SHIKAKU lighting draft</title>
+<style>
+:root{--bg:#0d0e13;--panel:#16181f;--line:#2b2e39;--ink:#ece6d8;--dim:#aaa7a3;--ember:#f0a04b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI","Yu Gothic UI",sans-serif}
+main{max-width:1640px;margin:0 auto;padding:20px 20px 48px}
+h1,h2{font-family:"Yu Mincho",Georgia,serif;font-weight:600;line-height:1.25}
+h1{font-size:26px;margin:0 0 14px}h2{font-size:19px;margin:38px 0 8px}
+p{max-width:72ch;margin:0 0 12px;color:var(--dim)}
+.cmp{position:relative;aspect-ratio:1600/460;overflow:hidden;cursor:ew-resize;touch-action:pan-y;user-select:none}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.cmp .old{clip-path:inset(0 calc(100% - var(--w)) 0 0)}
+.cmp i{position:absolute;top:0;bottom:0;left:var(--w);width:2px;background:var(--ink)}
+.cmp b{position:absolute;top:10px;padding:2px 9px;background:#000a;font-weight:400;font-size:13px}
+.cmp b:nth-of-type(1){left:10px}.cmp b:nth-of-type(2){right:10px}
+input[type=range]{width:100%;accent-color:var(--ember);margin:8px 0 12px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);padding:7px 14px;border-radius:4px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--ember);color:var(--ember)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
+figure{margin:0 0 22px}figure img{width:100%;display:block}figcaption{padding-top:8px;max-width:80ch;color:var(--dim)}figcaption strong{color:var(--ink)}
+</style></head><body><main>
+<h1>SHIKAKU lighting draft</h1>
+<div class="seg" id="looks" role="group" aria-label="Look"></div>
+<div class="cmp"><img alt="The hall in the chosen new look" id="pick"><img class="old" src="now.jpg" alt="The hall with today's lighting, recreated"><i></i><b>Now (recreated)</b><b>Draft</b></div>
+<input type="range" min="0" max="100" value="38" aria-label="Compare now and draft">
+<p id="say"></p>
+<h2>With a lamp put out</h2>
+<div class="cmp"><img src="lampout.jpg" alt="Draft: left lamp out, ninja hidden just outside the guard's lantern beam"><img class="old" src="lampout_now.jpg" alt="The same moment with today's lighting, recreated"><i></i><b>Now (recreated)</b><b>Draft: Moon and ember</b></div>
+<input type="range" min="0" max="100" value="38" aria-label="Compare now and draft with the lamp out">
+<p>The guard's lantern becomes a beam you can see in the air, and a thin cold edge keeps the hidden ninja readable.</p>
+<h2>How it would be built</h2>
+<figure><img src="stage1.jpg" alt="Stage 1"><figcaption><strong>Stage 1: light itself.</strong> Lamps stay orange instead of burning out to yellow. Light bounces softly off the floor. Shadows are sharp at the feet and softer further away.</figcaption></figure>
+<figure><img src="stage2.jpg" alt="Stage 2"><figcaption><strong>Stage 2: light in the air.</strong> Moonbeams, the lantern beam, a soft glow on bright things, paper screens lit from behind, and the cold edge on figures.</figcaption></figure>
+<figure><img src="ember.jpg" alt="Stage 3"><figcaption><strong>Stage 3: the room.</strong> Plaster and timber walls that catch light, a window lattice that throws a pattern, a moon outside, and a faintly polished floor.</figcaption></figure>
+<p>The figures are stand-ins, and these pictures were made outside the game. The game will use its own models and faster methods, so it will come close but not match exactly.</p>
+</main><script>
+const L=[["ember","Moon and ember","Blue moonlight against warm fire. Both give you away; only the dark hides you. Closest to the game now."],["ink","Ink","Almost no colour, like an ink painting. Only fire and cloth keep theirs, so lit places stand out most."],["mist","Mist","Thick green-blue haze. The beams are strongest here, but the dark is less dark."]],$=i=>document.getElementById(i);
+L.forEach((l,i)=>{const b=document.createElement("button");b.textContent=l[1];b.onclick=()=>{$("pick").src=l[0]+".jpg";$("say").textContent=l[2];[...$("looks").children].forEach((c,j)=>c.setAttribute("aria-pressed",i===j))};$("looks").append(b)});$("looks").firstChild.click();
+document.querySelectorAll(".cmp").forEach(c=>{const r=c.nextElementSibling,set=v=>{v=Math.max(0,Math.min(100,v));r.value=v;c.style.setProperty("--w",v+"%");const b=c.querySelectorAll("b");b[0].style.visibility=v>14?"":"hidden";b[1].style.visibility=v<88?"":"hidden"},m=e=>{const q=c.getBoundingClientRect();set((e.clientX-q.left)/q.width*100)};
+r.oninput=()=>set(+r.value);c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);m(e)};c.onpointermove=e=>{if(e.buttons)m(e)};set(38)});
+</script></body></html>

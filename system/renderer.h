@@ -95,7 +95,31 @@ struct ROOM_LAMPS
     float posIntensity[2][4];
     float colorRange[2][4];
     float shojiShadow;
-    float pad[3];
+    float mood;             // the hall's light, see Mood in hallLight.hlsli
+    float moonPool[2];      // x, z of the moonlight on the floor
+    float figure[2][4];     // x, z, radius and strength of the dark touch under a figure
+    float eye[4];           // camera position, for the shine on the floor
+};
+
+// The light a guard carries. "reach" holds how far it gets along rays from one side
+// of the beam to the other, so walls and screens cut it exactly where they cut his sight.
+constexpr int kLanternRays = 64;
+struct LANTERN
+{
+    float eye[4];       // x, sight limit, z, yaw
+    float pos[4];       // x, y, z, intensity (0 = no lantern)
+    float color[4];     // r, g, b, range
+    float shape[4];     // half angle, glow radius, limit line strength, unused
+    float reach[kLanternRays];
+};
+
+// Shadow maps of the lights inside the hall: one slice per lamp, and one for the lantern.
+constexpr int kLocalShadows = 3;
+constexpr int kLanternShadow = 2;
+struct LOCAL_SHADOWS
+{
+    Matrix4x4 viewProj[kLocalShadows];
+    float depth[kLocalShadows][4];  // projection depth scale, depth offset, 1 = in use, map size per unit at distance 1
 };
 
 /**
@@ -160,6 +184,13 @@ private:
     static ComPtr<ID3D11Buffer> m_LightBuffer;
     static ComPtr<ID3D11Buffer> m_RoomLampBuffer;
     static ROOM_LAMPS m_RoomLamps;
+    static ComPtr<ID3D11Buffer> m_LanternBuffer;
+    static ComPtr<ID3D11Buffer> m_LocalShadowBuffer;
+    static LOCAL_SHADOWS m_LocalShadows;
+    static ComPtr<ID3D11Texture2D> m_LocalShadowTex;
+    static ComPtr<ID3D11DepthStencilView> m_LocalShadowDSV[kLocalShadows];
+    static ComPtr<ID3D11ShaderResourceView> m_LocalShadowSRV;
+    static ComPtr<ID3D11SamplerState> m_LocalShadowSampler;
     static ComPtr<ID3D11Buffer> m_LightViewProjBuffer;
     static ComPtr<ID3D11Texture2D> m_WindowLightTex;
     static ComPtr<ID3D11RenderTargetView> m_WindowLightRTV;
@@ -203,6 +234,12 @@ public:
     static void SetLight(LIGHT Light);
     static void SetRoomLamps(const ROOM_LAMPS& lamps);
     static void SetShojiShadow(float enabled);
+    static void SetMood(float mood);
+    static float GetMood() { return m_RoomLamps.mood; }
+    static void SetLantern(const LANTERN& lantern);
+    // Draw everything that blocks this light after Begin, then call End once for all of them.
+    static void BeginLocalShadow(int index, const Vector3& eye, const Vector3& dir, float fov, float farZ);
+    static void EndLocalShadows();
     static void BeginWindowLightPass(const Matrix4x4& view, const Matrix4x4& proj);
     static void EndWindowLightPass();
     static ID3D11Device* GetDevice(void) { return m_Device.Get(); }

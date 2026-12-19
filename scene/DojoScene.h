@@ -43,10 +43,11 @@ private:
 	float m_camKick = 0.0f;
 	Beat m_beat = Beat::Move;
 	bool m_patrol = false;
-	int m_beatLoud = 0;
-	int m_beatScan = 0;
-	bool m_beatTile = false;
-	char m_coach[96]{};
+	const Phrase* m_mistake = nullptr;
+	float m_mistakeAge = 0.0f;
+	float m_caught = -1.0f;
+	float m_freeze = 0.0f;
+	float m_fade = 0.0f;
 	float m_tileStand = 0.0f;
 	float m_stepCool = 0.0f;
 	float m_suspect = 0.0f;
@@ -55,14 +56,12 @@ private:
 	bool m_debug = false;
 	struct FloorProp {
 		const char* name = "";
-		const char* mesh = "";
 		float x = 0.0f;
 		float z = 0.0f;
 		float w = 1.0f;
 		float d = 1.0f;
-		bool wood = false;
 	};
-	FloorProp m_props[3]{};
+	FloorProp m_props[2]{};
 	int m_selected = 0;
 	char m_editorNote[80]{};
 	char m_lightNote[80]{};
@@ -94,14 +93,20 @@ private:
 	int m_grab = -1;
 	bool m_noisy = false;
 	bool m_hidden = false;
+	float m_lightOnPlayer = 1.0f;
+	bool m_dark = false;
+	// Lamps in the test can be put out. The glow fades between 0 and 1.
+	bool m_lampOut[2]{};
+	float m_lampGlow[2]{ 1.0f, 1.0f };
+	float m_lampOutSec[2]{};
+	int m_lampNear = -1;
+	int m_lampJob = -1;
 	bool m_tileFired = false;
 	bool m_tileEver = false;
 	bool m_alerted = false;
 	bool m_alertHeard = false;
 	bool m_wasCrouch = false;
 	bool m_finishSent = false;
-	float m_quietCool = 0.0f;
-	float m_guardWalk = 0.0f;
 	float m_guardLastX = 0.0f;
 	float m_guardLastZ = 0.0f;
 	PauseMenu m_pause;
@@ -111,22 +116,31 @@ private:
 	float m_scanCool = 0.0f;
 	float m_scanAge = -1.0f;
 	bool m_scanLive = false;
-	bool m_seenTurn = false;
-	float m_seenHold = -1.0f;
-	float m_postLock = 0.0f;
-	Vector3 m_doorStart{ 10.2f, 0.9f, -0.4f };
 
 	void CheckFinish();
 	bool SeenNow() const;
-	bool PlaySeen(float dt);
+	float MoonAt(const Vector3& at) const;
+	float LightAt(const Vector3& at) const;
+	bool LampBlocked(const Vector3& lamp, const Vector3& at) const;
+	void UpdateLight();
+	void UpdateLamps(float dt, bool held);
+	void DrawCasters(bool withGuard);
+	Vector3 LampEye(int lamp) const;
+	void DrawLampShadows();
+	const char* LightFile() const;
+	void UseSavedLights();
+	void UpdatePlay(uint64_t deltatime, float dt);
 	void BeginBeat(Beat beat);
+	void BeginTest();
+	void StartFade();
+	void Mistake(const Phrase* reason);
 	void SendGuardToPost(bool snap);
 	void UpdateBeat(float dt);
-	void RewindBeat(const char* coach);
+	void RewindBeat();
 	void ClampBeat();
-	bool GuardHears() const;
 	bool TouchesGuard() const;
-	const char* BeatText() const;
+	const Phrase* BeatText() const;
+	float BeatFloor() const;
 	float BeatCap() const;
 	Vector3 BeatStart() const;
 	void ResolveSolid();
@@ -135,6 +149,9 @@ private:
 	void TryCastScan();
 	void SpawnStep(float x, float z);
 	void DrawSet();
+	void DrawFloorPatches();
+	void DrawScreens();
+	void DrawFade();
 	void DrawWindowLight();
 	void DrawScan();
 	void DrawScanReveal();
@@ -154,6 +171,7 @@ private:
 	void UpdateSuspicion(float dt);
 	bool OverlapPlayer(float x, float y, float z, float w, float h, float d) const;
 	bool SightBlocked(const Vector3& from, const Vector3& to) const;
+	float SightReach(float yaw, float length) const;
 
 };
 

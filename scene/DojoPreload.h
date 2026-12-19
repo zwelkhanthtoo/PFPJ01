@@ -48,6 +48,9 @@ inline bool DojoAssetsReady()
 	return PlayerFit().ready && ShaderManager::Contains("Shader3D");
 }
 
+// Number of cases in DojoPreloadStep. The loading bar divides by it.
+inline constexpr int kDojoPreloadSteps = 7;
+
 // One file or shader per call. Returns false when every step has run.
 inline bool DojoPreloadStep(int step)
 {

@@ -1,4 +1,5 @@
 #pragma once
+#include "NinjaModel.h"
 #include "../system/BoneCombMatrix.h"
 #include "../system/CAnimationData.h"
 #include "../system/CAnimationMeshBlender.h"
@@ -25,7 +26,6 @@ struct PlayerMeshFit
 	bool useStatic = false;
 	bool usingGlb = false;
 	std::unique_ptr<CAnimationMeshBlender> animMesh;
-	CAnimationData animData;
 	CAnimationObject animObject;
 	BoneCombMatrix bindPoseBones{};
 };
@@ -43,7 +43,6 @@ namespace {
 	const char* kPlayerGlbPath = "assets/model/ninja_anim/ninja.glb";
 	const char* kPlayerTextureDir = "assets/model/ninja_anim/";
 	const char* kPlayerDiffuse = "assets/model/ninja_anim/Ch24_1001_Diffuse.png";
-	const char* kPlayerAnimKey = "player_ninja";
 	constexpr std::uintmax_t kPlayerMinFbxBytes = 64 * 1024;
 	constexpr float kPlayerHeightM = 1.8f;
 	constexpr float kPlayerFbxYaw = 1.5707963f + 3.14159265f;
@@ -186,26 +185,18 @@ inline void EnsurePlayerMesh()
 	(void)PlayerLitShader();
 	(void)PlayerBlockShader();
 
-	std::string loadedPath = PickPlayerMeshPath();
-	auto mesh = std::make_unique<CAnimationMeshBlender>();
-	mesh->Load(loadedPath, kPlayerTextureDir);
-	if (mesh->GetVertices().empty() &&
-		loadedPath != kPlayerOldFbxPath &&
-		PlayerFbxLooksValid(kPlayerOldFbxPath)) {
-		loadedPath = kPlayerOldFbxPath;
-		mesh = std::make_unique<CAnimationMeshBlender>();
-		mesh->Load(loadedPath, kPlayerTextureDir);
-	}
-	if (mesh->GetVertices().empty()) {
+	if (!EnsureNinjaModel()) {
 		(void)LoadPlayerStatic(fit);
 		return;
 	}
+	NinjaModel& source = SharedNinjaModel();
+	auto mesh = std::make_unique<CAnimationMeshBlender>();
+	mesh->CopyFrom(source.mesh);
 
 	mesh->PrepareStageMaterials(kPlayerDiffuse);
 	ApplyPlayerScale(fit, mesh->GetVertices(), false);
 
-	fit.animData.LoadAnimation(loadedPath, kPlayerAnimKey);
-	aiAnimation* clip = fit.animData.GetAnimation(kPlayerAnimKey, 0);
+	aiAnimation* clip = source.animData.GetAnimation(kNinjaModelAnimKey, 0);
 	fit.bindPoseBones.Create();
 	fit.hasAnim = ClipMatchesPlayer(*mesh, clip);
 	if (fit.hasAnim) {

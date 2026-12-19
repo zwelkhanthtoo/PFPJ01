@@ -15,9 +15,9 @@
 #include	<stdio.h>
 
 namespace {
-	const char* kMenu[] = {
-		"RETRY",
-		"TITLE",
+	const Phrase* kMenu[] = {
+		&Words::Retry,
+		&Words::BackToTitle,
 	};
 	constexpr int kMenuCount = 2;
 
@@ -84,82 +84,66 @@ void ResultScene::draw(uint64_t)
 
 	MenuBeginCinematic("##ResultMenu");
 	const CinematicMenuLayout layout = MenuCinematicLayout();
-	const float titleTop = layout.y + 8.0f;
+	ImDrawList* dl = ImGui::GetWindowDrawList();
+	ImFont* body = UiBodyFont();
+	ImFont* menu = UiMenuFont();
 
-	const char* heading = "F A I L E D";
-	ImVec4 headingCol(1.00f, 0.45f, 0.38f, 1.0f);
+	const char* heading = Tr(result.cleared ? Words::Cleared : Words::Failed);
+	MenuDrawHeading(heading, layout, result.cleared ? UiColor::Washi() : UiColor::Alarm());
+	UiPrint(dl, body, 20.0f, ImVec2(layout.x, layout.y + 82.0f), UiColor::Ash(),
+		result.reasonWords ? Tr(*result.reasonWords) : result.reason);
+
+	// The grade lands like a seal.
 	if (result.cleared) {
-		heading = "C L E A R";
-		headingCol = ImVec4(0.55f, 0.92f, 0.62f, 1.0f);
-	}
-	else if (result.reason && (result.reason[0] == 'S' || strcmp(result.reason, reinterpret_cast<const char*>(u8"見つかった")) == 0)) {
-		heading = "S P O T T E D";
-	}
-
-	if (ImFont* titleFont = DebugUI::GetTitleFont()) {
-		ImGui::PushFont(titleFont);
-	}
-	ImGui::SetCursorScreenPos(ImVec2(layout.x, titleTop));
-	MenuDrawSpacedTitle(heading, headingCol, 6.0f);
-	if (DebugUI::GetTitleFont()) {
-		ImGui::PopFont();
-	}
-
-	if (ImFont* menuFont = DebugUI::GetMenuFont()) {
-		ImGui::PushFont(menuFont);
-	}
-
-	float y = titleTop + 78.0f;
-	char timeLine[64];
-	sprintf_s(timeLine, "Time  %.2f sec", result.timeSec);
-	ImGui::SetCursorScreenPos(ImVec2(layout.x, y));
-	ImGui::TextColored(ImVec4(0.78f, 0.78f, 0.76f, 0.92f), "%s", timeLine);
-	y += 32.0f;
-
-	if (result.cleared) {
-		char gradeLine[64];
-		sprintf_s(gradeLine, "Grade  %c", result.grade);
-		ImVec4 gradeCol(0.55f, 0.75f, 1.0f, 1.0f);
-		if (result.grade == 'S') {
-			gradeCol = ImVec4(0.95f, 0.86f, 0.55f, 1.0f);
+		const float t = std::clamp((m_timeSec - 0.45f) / 0.18f, 0.0f, 1.0f);
+		if (t > 0.0f) {
+			const float scale = 1.0f + 0.9f * (1.0f - t) * (1.0f - t);
+			const float half = 46.0f * scale;
+			const float headingW = UiMeasure(UiTitleFont(), UiTitleFont()->FontSize, heading).x;
+			const ImVec2 c(layout.x + (std::max)(330.0f, headingW + 84.0f), layout.y + 52.0f);
+			dl->AddRectFilled(ImVec2(c.x - half, c.y - half), ImVec2(c.x + half, c.y + half), UiColor::Vermilion(t), 7.0f);
+			dl->AddRect(
+				ImVec2(c.x - half + 6.0f, c.y - half + 6.0f),
+				ImVec2(c.x + half - 6.0f, c.y + half - 6.0f),
+				UiColor::Washi(0.85f * t), 4.0f, ImDrawFlags_None, 2.0f);
+			const char grade[2] = { result.grade, '\0' };
+			const float size = 64.0f * scale;
+			const ImVec2 box = UiMeasure(UiTitleFont(), size, grade);
+			UiPrint(dl, UiTitleFont(), size, ImVec2(c.x - box.x * 0.5f, c.y - box.y * 0.5f), UiColor::Washi(t), grade);
 		}
-		else if (result.grade == 'A') {
-			gradeCol = ImVec4(0.55f, 0.92f, 0.62f, 1.0f);
-		}
-		ImGui::SetCursorScreenPos(ImVec2(layout.x, y));
-		ImGui::TextColored(gradeCol, "%s", gradeLine);
-		y += 32.0f;
 	}
 
-	char reasonLine[96];
-	sprintf_s(reasonLine, "Reason  %s", result.reason ? result.reason : "-");
-	ImGui::SetCursorScreenPos(ImVec2(layout.x, y));
-	ImGui::TextColored(ImVec4(0.78f, 0.78f, 0.76f, 0.92f), "%s", reasonLine);
-	y += 32.0f;
-
+	float y = layout.y + 138.0f;
+	const auto line = [&](const Phrase& label, const char* value) {
+		UiPrint(dl, body, 20.0f, ImVec2(layout.x, y + 3.0f), UiColor::Ash(), Tr(label));
+		UiPrint(dl, menu, menu->FontSize, ImVec2(layout.x + 150.0f, y), UiColor::Washi(), value);
+		y += 38.0f;
+	};
+	char value[64];
+	const int hundredths = static_cast<int>(result.timeSec * 100.0f);
+	snprintf(value, sizeof(value), "%d:%02d.%02d", hundredths / 6000, (hundredths / 100) % 60, hundredths % 100);
+	line(Words::Time, value);
+	// What the grade is made of. Only the dojo counts these.
+	if (result.cleared && result.returnScene && strcmp(result.returnScene, "DojoScene") == 0) {
+		snprintf(value, sizeof(value), Tr(Words::Times), result.loudSteps);
+		line(Words::Noises, value);
+		snprintf(value, sizeof(value), Tr(Words::Times), result.scanCount);
+		line(Words::Scans, value);
+	}
 	if (result.lookMiss >= 0.0f) {
-		char missLine[64];
-		sprintf_s(missLine, "Look miss  %.1f", result.lookMiss);
-		ImGui::SetCursorScreenPos(ImVec2(layout.x, y));
-		ImGui::TextColored(ImVec4(0.62f, 0.74f, 0.90f, 1.0f), "%s", missLine);
-		y += 32.0f;
+		snprintf(value, sizeof(value), "%.1f", result.lookMiss);
+		line(Words::LookMiss, value);
 	}
 
-	float rowY = y + 18.0f;
-	float pulse = 0.72f + 0.28f * (sinf(m_timeSec * 4.0f) * 0.5f + 0.5f);
+	float rowY = y + 26.0f;
 	for (int i = 0; i < kMenuCount; ++i) {
-		if (MenuDrawCinematicRow(kMenu[i], i, &m_select, pulse, layout, rowY)) {
+		if (MenuDrawCinematicRow(Tr(*kMenu[i]), i, &m_select, 1.0f, layout, rowY)) {
 			ConfirmMenu(i);
 		}
 		rowY += layout.rowH;
 	}
 
-	float sh = static_cast<float>(Application::GetHeight());
-	ImGui::SetCursorScreenPos(ImVec2(layout.x, sh - 28.0f));
-	ImGui::TextColored(ImVec4(0.42f, 0.42f, 0.40f, 1.0f), "W/S  Enter  Esc: Title");
-	if (DebugUI::GetMenuFont()) {
-		ImGui::PopFont();
-	}
+	MenuDrawFooter(Tr(Words::ResultKeys), layout);
 	ImGui::End();
 }
 

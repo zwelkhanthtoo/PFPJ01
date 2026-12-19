@@ -26,5 +26,8 @@ public:
 
     static ImFont* GetTitleFont();
     static ImFont* GetMenuFont();
+    // Only holds the two kanji of the title.
+    static ImFont* GetHeroFont();
+    static ImFont* GetHintFont();
 };
 
