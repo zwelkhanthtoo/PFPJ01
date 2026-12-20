@@ -42,28 +42,44 @@ namespace {
 		bool paper;
 	};
 
-	// Everything in the hall that stops feet and eyes: one pillar and the folding screen.
+	// Everything in the hall that stops feet and eyes: one pillar, the folding screen and two low tables.
 	constexpr float kScreenX = 6.0f;
+	constexpr float kTableH = 0.9f;
+	// Anything lower than this hides only a crouching player.
+	constexpr float kLowBelow = 1.2f;
 	constexpr Solid kSolids[] = {
 		{ -10.0f, 1.5f, 1.2f, 1.2f, 6.0f, false },
 		{ kScreenX, -0.75f, 0.4f, 2.3f, 2.6f, true },
 		{ kScreenX, 3.4f, 0.4f, 1.6f, 2.6f, true },
+		{ 2.6f, 0.35f, 3.0f, 0.6f, kTableH, false },
+		{ 9.2f, 0.35f, 2.4f, 0.6f, kTableH, false },
 	};
 
 	// Where each lesson ends, left to right.
 	constexpr float kLaneZ = -0.4f;
 	constexpr float kFirstMarkX = -12.4f;
 	constexpr float kWoodOutX = -3.0f;
-	constexpr float kLightOutX = 4.4f;
+	constexpr float kLampOutX = 0.8f;
+	constexpr float kLowOutX = 4.3f;
 	constexpr float kScreenOutX = 12.0f;
 	constexpr float kTileOutX = 16.5f;
 
 	constexpr guard::Spot kLeftPost{ 0.8f, 3.8f };
+	constexpr guard::Spot kGapPost{ kScreenX, 1.5f };
+	constexpr guard::Spot kTablePost{ 2.6f, 3.1f };
 	constexpr guard::Spot kRightPost{ 10.6f, 1.5f };
+	constexpr guard::Spot kSearchMin{ -8.5f, 1.1f };
+	constexpr guard::Spot kSearchMax{ 12.0f, 2.1f };
+	// Beside the first lamp, where the guard in the gap cannot see yet.
+	constexpr float kLampMarkX = -3.5f;
+	constexpr float kLampMarkZ = 2.6f;
 	constexpr float kWatchSec = 2.2f;
 
-	constexpr float kTileSec = 0.45f;
+	constexpr float kTileSec = 0.60f;
 	constexpr float kSuspectSec = 0.8f;
+	constexpr float kCrouchSuspectSec = 1.4f;
+	// A clear slower than this is not an S. About 1.5 times a good run.
+	constexpr float kParSec = 20.0f;
 	constexpr float kScanLookSec = 1.5f;
 	constexpr float kCaughtSec = 0.9f;
 	constexpr float kFreezeSec = 0.6f;
@@ -197,7 +213,7 @@ namespace {
 	constexpr float kScanDuration = 2.2f;
 	constexpr float kHearWood = 14.0f;
 	constexpr float kHearTile = 18.0f;
-	constexpr float kHearScan = 24.0f;
+	constexpr float kHearScan = 8.0f;
 
 	bool SegmentHitsAabbXZ(
 		float x0, float z0, float x1, float z1,
@@ -245,12 +261,13 @@ namespace {
 		return t0 <= t1;
 	}
 
-	char GradeFor(int loudSteps, int scanCount, bool tileCreak, bool alerted)
+	// A scan only counts when he hears the bell, and then he is alerted.
+	char GradeFor(int loudSteps, bool tileCreak, bool alerted, float timeSec)
 	{
-		if (loudSteps == 0 && scanCount <= 1 && !tileCreak && !alerted) {
+		if (loudSteps == 0 && !tileCreak && !alerted && timeSec <= kParSec) {
 			return 'S';
 		}
-		if (loudSteps <= 3 && scanCount <= 2 && !alerted) {
+		if (loudSteps <= 3 && !alerted) {
 			return 'A';
 		}
 		return 'B';
@@ -330,6 +347,7 @@ void DojoScene::init()
 	m_ninja->init();
 	m_guard = std::make_unique<guard>(this);
 	m_guard->init();
+	m_guard->SetSearchArea(kSearchMin, kSearchMax);
 	m_guard->SetSightReach([this](float yaw, float length) {
 		return SightReach(yaw, length);
 	});
@@ -353,7 +371,7 @@ bool DojoScene::OverlapPlayer(float x, float y, float z, float w, float h, float
 	return GM31::GE::Collision::CollisionAABB(playerBox, other);
 }
 
-bool DojoScene::SightBlocked(const Vector3& from, const Vector3& to) const
+bool DojoScene::SightBlocked(const Vector3& from, const Vector3& to, bool crouching) const
 {
 	float x0 = from.x;
 	float z0 = from.z;
@@ -369,6 +387,9 @@ bool DojoScene::SightBlocked(const Vector3& from, const Vector3& to) const
 	}
 
 	for (const Solid& solid : kSolids) {
+		if (solid.h < kLowBelow && !crouching) {
+			continue;
+		}
 		float hw = solid.w * 0.5f;
 		float hd = solid.d * 0.5f;
 		if (SegmentHitsAabbXZ(x0, z0, x1, z1, solid.x - hw, solid.x + hw, solid.z - hd, solid.z + hd)) {
@@ -464,10 +485,8 @@ void DojoScene::UpdateLight()
 	for (float part : { 0.1f, 0.5f, 0.9f }) {
 		sum += LightAt(Vector3(p.x, h * part, p.z));
 	}
+	// Without his lantern: that light reaches no farther than his sight in the dark.
 	m_lightOnPlayer = sum / 3.0f;
-	if (m_guard && m_beat != Beat::Move && !SightBlocked(m_guard->getPos(), p)) {
-		m_lightOnPlayer += m_guard->LanternAt(p);
-	}
 	m_dark = m_lightOnPlayer < (m_dark ? kLitAbove : kDarkBelow);
 }
 
@@ -480,7 +499,7 @@ void DojoScene::UpdateLamps(float dt, bool held)
 		m_lampOutSec[i] = m_lampOut[i] ? m_lampOutSec[i] + dt : 0.0f;
 	}
 	m_lampNear = -1;
-	if (m_beat != Beat::Door || !m_lampsLive || !m_ninja || !m_guard) {
+	if ((m_beat != Beat::Door && m_beat != Beat::Lamp) || !m_lampsLive || !m_ninja || !m_guard) {
 		return;
 	}
 
@@ -531,7 +550,7 @@ float DojoScene::SightReach(float yaw, float length) const
 	float dirX = cosf(yaw);
 	float dirZ = -sinf(yaw);
 	auto Clear = [&](float dist) {
-		return !SightBlocked(from, Vector3(from.x + dirX * dist, 0.0f, from.z + dirZ * dist));
+		return !SightBlocked(from, Vector3(from.x + dirX * dist, 0.0f, from.z + dirZ * dist), false);
 	};
 	if (Clear(length)) {
 		return length;
@@ -571,7 +590,8 @@ float DojoScene::BeatFloor() const
 {
 	switch (m_beat) {
 	case Beat::Wood: return -12.5f;
-	case Beat::Crouch: return kWoodOutX;
+	case Beat::Lamp: return kLampMarkX - 0.05f;
+	case Beat::Low: return 0.3f;
 	case Beat::Cover: return 2.5f;
 	case Beat::Tile: return 11.6f;
 	default: return -16.0f;
@@ -584,7 +604,11 @@ float DojoScene::BeatCap() const
 	case Beat::Move:
 	case Beat::Scan: return -11.2f;
 	case Beat::Wood: return kWoodOutX + 0.5f;
-	case Beat::Crouch: return kLightOutX + 0.4f;
+	case Beat::Lamp:
+		// The way on is through the dark, so the lamp has to go out first.
+		return m_lampOut[0] ? kLampOutX + 0.1f : -1.2f;
+	case Beat::Low:
+		return m_guard && m_guard->IsWalking() ? kLampOutX + 0.1f : kLowOutX + 0.1f;
 	case Beat::Cover:
 		// Nobody goes through the gap until the guard is at his post.
 		return m_guard && m_guard->IsWalking() ? kScreenX - 0.7f : kScreenOutX + 0.2f;
@@ -598,7 +622,8 @@ Vector3 DojoScene::BeatStart() const
 	switch (m_beat) {
 	case Beat::Scan: return Vector3(kFirstMarkX, 0.9f, kLaneZ);
 	case Beat::Wood: return Vector3(-11.2f, 0.9f, kLaneZ);
-	case Beat::Crouch: return Vector3(kWoodOutX, 0.9f, kLaneZ);
+	case Beat::Lamp: return Vector3(-3.3f, 0.9f, kLaneZ);
+	case Beat::Low: return Vector3(0.4f, 0.9f, -0.8f);
 	case Beat::Cover: return Vector3(4.0f, 0.9f, -0.8f);
 	case Beat::Tile: return Vector3(kScreenOutX, 0.9f, kLaneZ);
 	default: return Vector3(-14.0f, 0.9f, kLaneZ);
@@ -611,7 +636,8 @@ const Phrase* DojoScene::BeatText() const
 	case Beat::Move: return &Words::LessonMove;
 	case Beat::Scan: return &Words::LessonScan;
 	case Beat::Wood: return &Words::LessonWood;
-	case Beat::Crouch: return &Words::LessonCrouch;
+	case Beat::Lamp: return m_lampOut[0] ? &Words::LessonDark : &Words::LessonLamp;
+	case Beat::Low: return &Words::LessonLow;
 	case Beat::Cover:
 		return m_guard && m_guard->IsWalking()
 			? &Words::LessonCoverMove
@@ -621,19 +647,38 @@ const Phrase* DojoScene::BeatText() const
 	}
 }
 
+// Why the guard found the player in this lesson.
+const Phrase* DojoScene::FoundText() const
+{
+	switch (m_beat) {
+	case Beat::Wood: return &Words::MistakeWood;
+	case Beat::Lamp: return m_dark ? &Words::MistakeLantern : &Words::MistakeLit;
+	case Beat::Low:
+		return m_ninja && m_ninja->isCrouching() ? &Words::MistakeNoCover : &Words::MistakeStanding;
+	case Beat::Tile: return &Words::MistakeTile;
+	default: return &Words::MistakeSeen;
+	}
+}
+
 void DojoScene::SendGuardToPost(bool snap)
 {
 	if (!m_guard) {
 		return;
 	}
 	switch (m_beat) {
-	case Beat::Move:
 	case Beat::Scan:
+		// He walks, so the scan has a path to show.
+		m_guard->Patrol({ { 0.0f, 2.0f }, { 4.4f, 2.0f } });
+		break;
+	case Beat::Move:
 	case Beat::Wood:
 		m_guard->Post(kLeftPost, { 12.0f, kLeftPost.z }, {}, 0.0f, {}, snap);
 		break;
-	case Beat::Crouch:
-		m_guard->Post(kLeftPost, { kLeftPost.x, -5.0f }, {}, 0.0f, {}, snap);
+	case Beat::Lamp:
+		m_guard->Post(kGapPost, { -12.0f, kGapPost.z }, {}, 0.0f, {}, snap);
+		break;
+	case Beat::Low:
+		m_guard->Post(kTablePost, { kTablePost.x, -5.0f }, {}, 0.0f, {}, snap);
 		break;
 	case Beat::Cover:
 		// Around the screen, through the middle of the gap.
@@ -648,9 +693,7 @@ void DojoScene::SendGuardToPost(bool snap)
 		}
 		break;
 	default:
-		m_guard->Patrol(
-			{ { -1.0f, kRightPost.z }, { 11.0f, kRightPost.z } },
-			{ -2.0f, 0.9f }, { 12.0f, 2.1f });
+		m_guard->Patrol({ { -1.0f, kRightPost.z }, { 11.0f, kRightPost.z } });
 		break;
 	}
 }
@@ -663,9 +706,12 @@ void DojoScene::BeginBeat(Beat beat)
 	m_caught = -1.0f;
 	m_suspect = 0.0f;
 	m_hidden = false;
+	m_usedCover = false;
 	m_noisy = false;
 	m_tileFired = false;
 	m_tileStand = 0.0f;
+	m_alerted = false;
+	m_alertHeard = false;
 	if (m_guard) {
 		m_guard->SetSuspicion(0.0f);
 	}
@@ -722,6 +768,13 @@ void DojoScene::RewindBeat()
 {
 	m_caught = -1.0f;
 	m_mistakeAge = 0.0f;
+	m_suspect = 0.0f;
+	m_usedCover = false;
+	m_alerted = false;
+	m_alertHeard = false;
+	if (m_beat == Beat::Lamp) {
+		m_lampOut[0] = false;
+	}
 	m_tileFired = false;
 	m_tileStand = 0.0f;
 	m_noisy = false;
@@ -771,14 +824,14 @@ bool DojoScene::TouchesGuard() const
 
 bool DojoScene::SeenNow() const
 {
-	if (!m_guard || !m_ninja || m_beat < Beat::Crouch || m_guard->IsWalking()) {
+	if (!m_guard || !m_ninja || m_beat < Beat::Wood || m_guard->IsWalking()) {
 		return false;
 	}
 	Vector3 pos = m_ninja->getPos();
-	if (!m_guard->InCone(pos, m_ninja->isCrouching(), m_dark)) {
+	if (!m_guard->InCone(pos, m_dark)) {
 		return false;
 	}
-	return !SightBlocked(m_guard->getPos(), pos);
+	return !SightBlocked(m_guard->getPos(), pos, m_ninja->isCrouching());
 }
 
 void DojoScene::UpdateBeat(float dt)
@@ -809,22 +862,21 @@ void DojoScene::UpdateBeat(float dt)
 	ClampBeat();
 	pos = m_ninja->getPos();
 
-	if (SeenNow()) {
-		if (m_beat == Beat::Crouch) {
-			Mistake(m_ninja->isCrouching()
-				? &Words::MistakeCloseCrouched
-				: &Words::MistakeStanding);
-		}
-		else {
-			Mistake(&Words::MistakeSeen);
-		}
+	// The same two ways to fail as in the test. Here they only restart the lesson.
+	if (m_suspect >= 1.0f) {
+		Mistake(FoundText());
 		return;
 	}
-	if (m_beat >= Beat::Crouch && !m_guard->IsWalking() && TouchesGuard()) {
+	if (m_beat >= Beat::Wood && !m_guard->IsWalking() && TouchesGuard()) {
 		Mistake(&Words::MistakeTouched);
 		return;
 	}
 
+	// Nobody leaves a lesson while the guard is looking at them, or still searching.
+	bool unseen = !SeenNow() && !m_guard->IsAlert();
+	if (m_hidden && m_ninja->isCrouching()) {
+		m_usedCover = true;
+	}
 	switch (m_beat) {
 	case Beat::Move: {
 		float dx = pos.x - kFirstMarkX;
@@ -840,22 +892,28 @@ void DojoScene::UpdateBeat(float dt)
 		}
 		break;
 	case Beat::Wood:
-		if (pos.x >= kWoodOutX) {
-			BeginBeat(Beat::Crouch);
+		if (unseen && pos.x >= kWoodOutX) {
+			BeginBeat(Beat::Lamp);
 		}
 		break;
-	case Beat::Crouch:
-		if (pos.x >= kLightOutX) {
+	case Beat::Lamp:
+		if (unseen && pos.x >= kLampOutX) {
+			BeginBeat(Beat::Low);
+		}
+		break;
+	case Beat::Low:
+		// Slipping past behind his back does not teach the table.
+		if (unseen && m_usedCover && pos.x >= kLowOutX) {
 			BeginBeat(Beat::Cover);
 		}
 		break;
 	case Beat::Cover:
-		if (pos.x >= kScreenOutX) {
+		if (unseen && pos.x >= kScreenOutX) {
 			BeginBeat(Beat::Tile);
 		}
 		break;
 	case Beat::Tile:
-		if (pos.x >= kTileOutX) {
+		if (unseen && pos.x >= kTileOutX) {
 			StartFade();
 		}
 		break;
@@ -891,6 +949,7 @@ void DojoScene::CheckFinish()
 	result.scanCount = m_scanCount;
 	result.tileCreak = m_tileEver;
 	result.alerted = m_alerted;
+	result.parSec = kParSec;
 
 	const Phrase* failed = nullptr;
 	if (TouchesGuard()) {
@@ -912,7 +971,7 @@ void DojoScene::CheckFinish()
 
 	if (GM31::GE::Collision::CollisionAABB(playerBox, doorBox)) {
 		result.cleared = true;
-		result.grade = GradeFor(m_loudSteps, m_scanCount, m_tileEver, m_alerted);
+		result.grade = GradeFor(m_loudSteps, m_tileEver, m_alerted, m_timeSec);
 		result.reasonWords = &Words::ReachedDoor;
 		RunResultData::Set(result);
 		m_finishSent = true;
@@ -931,9 +990,9 @@ void DojoScene::UpdateSuspicion(float dt)
 	Vector3 p = m_ninja->getPos();
 	// Hidden means: he would see the player here in the light with nothing in the way.
 	bool seen = SeenNow();
-	m_hidden = !seen && m_guard->InCone(p, m_ninja->isCrouching(), false);
+	m_hidden = !seen && m_beat >= Beat::Wood && !m_guard->IsWalking() && m_guard->InCone(p, false);
 	if (seen) {
-		m_suspect += dt / kSuspectSec;
+		m_suspect += dt / (m_ninja->isCrouching() ? kCrouchSuspectSec : kSuspectSec);
 	}
 	else {
 		m_suspect -= dt / 1.4f;
@@ -1001,7 +1060,6 @@ void DojoScene::UpdateNoise(float dt)
 		return;
 	}
 
-	bool test = m_beat == Beat::Door;
 	Vector3 p = m_ninja->getPos();
 	const FloorProp& wood = m_props[0];
 	const FloorProp& tile = m_props[1];
@@ -1019,11 +1077,8 @@ void DojoScene::UpdateNoise(float dt)
 			m_stepCool = 0.16f;
 			Audio::Get().PlayIfIdle(AudioPath::Creak, 0.8f);
 		}
-		if (test) {
+		if (m_beat != Beat::Move) {
 			m_guard->Hear(p.x, p.z, kHearWood);
-		}
-		else if (m_beat == Beat::Wood) {
-			Mistake(&Words::MistakeWood);
 		}
 	}
 	else {
@@ -1050,11 +1105,8 @@ void DojoScene::UpdateNoise(float dt)
 			m_camKick = 1.0f;
 			SpawnStep(p.x, p.z);
 			Audio::Get().Play(AudioPath::Creak, 0.7f, 1.45f);
-			if (test) {
+			if (m_beat != Beat::Move) {
 				m_guard->Hear(p.x, p.z, kHearTile);
-			}
-			else if (m_beat == Beat::Tile) {
-				Mistake(&Words::MistakeTile);
 			}
 		}
 	}
@@ -1091,18 +1143,11 @@ void DojoScene::TryCastScan()
 	m_scanOrigin = Vector3(p.x, 0.05f, p.z);
 	m_scanCool = GameSettings::Get().scanCooldown;
 	m_scanCount += 1;
-	m_noisy = true;
 	Audio::Get().Play(AudioPath::Bell, 0.55f);
 	m_camKick = 1.0f;
-	if (!m_guard) {
-		return;
-	}
-	if (m_beat == Beat::Door) {
+	// The bell is faint. Only a guard nearby comes to look.
+	if (m_guard) {
 		m_guard->Hear(p.x, p.z, kHearScan);
-	}
-	else if (m_beat == Beat::Scan) {
-		// He is too far off to see, but he shows that a bell carries.
-		m_guard->Glance(p.x, p.z, kScanLookSec);
 	}
 }
 
@@ -1154,7 +1199,8 @@ void DojoScene::DrawScanReveal()
 	float grow = 1.0f - (1.0f - t) * (1.0f - t);
 	float radius = grow * GameSettings::Get().scanMaxRadius;
 	float radiusSq = radius * radius;
-	float fade = 1.0f - t;
+	// The marks shrink away at the end instead of turning dark.
+	float size = std::clamp((1.0f - t) * 3.0f, 0.0f, 1.0f);
 
 	auto Inside = [&](float x, float z) {
 		float dx = x - m_scanOrigin.x;
@@ -1162,17 +1208,37 @@ void DojoScene::DrawScanReveal()
 		return dx * dx + dz * dz <= radiusSq;
 	};
 
-	Color mark(0.25f * fade, 0.95f * fade, 1.0f * fade, 1.0f);
-	Color glow(0.05f * fade, 0.35f * fade, 0.45f * fade, 1.0f);
-	for (int i = 0; i < kPropCount; ++i) {
-		if (!Inside(m_props[i].x, m_props[i].z)) {
-			continue;
+	// Floor where the guard sees the player from far.
+	const Color lit(1.0f, 0.68f, 0.24f, 1.0f);
+	const Color litGlow(0.60f, 0.36f, 0.08f, 1.0f);
+	for (float x = -15.5f; x < 20.0f; x += 1.0f) {
+		for (float z = -1.25f; z < 4.2f; z += 0.9f) {
+			if (Inside(x, z) && LightAt(Vector3(x, 0.9f, z)) >= kDarkBelow) {
+				BoxDrawerDraw(0.26f * size, 0.04f, 0.26f * size, lit, x, 0.13f, z, litGlow);
+			}
 		}
-		BoxDrawerDraw(m_props[i].w + 0.2f, 0.06f, m_props[i].d + 0.2f, mark, m_props[i].x, 0.16f, m_props[i].z, glow);
 	}
-	if (m_guard && Inside(m_guard->getPos().x, m_guard->getPos().z)) {
-		Vector3 g = m_guard->getPos();
-		BoxDrawerDraw(1.15f, 2.1f, 1.05f, mark, g.x, 1.05f, g.z, glow);
+
+	// Where he walks next. The last spot is larger.
+	if (!m_guard) {
+		return;
+	}
+	const Color step(0.25f, 0.95f, 1.0f, 1.0f);
+	const Color stepGlow(0.10f, 0.60f, 0.75f, 1.0f);
+	const std::vector<guard::Spot> path = m_guard->NextPath();
+	for (size_t i = 1; i < path.size(); ++i) {
+		float dx = path[i].x - path[i - 1].x;
+		float dz = path[i].z - path[i - 1].z;
+		int count = (std::max)(1, static_cast<int>(sqrtf(dx * dx + dz * dz) / 0.7f));
+		for (int k = 1; k <= count; ++k) {
+			float along = static_cast<float>(k) / count;
+			float x = path[i - 1].x + dx * along;
+			float z = path[i - 1].z + dz * along;
+			if (Inside(x, z)) {
+				float w = (i + 1 == path.size() && k == count ? 0.9f : 0.34f) * size;
+				BoxDrawerDraw(w, 0.06f, w, step, x, 0.17f, z, stepGlow);
+			}
+		}
 	}
 }
 
@@ -1219,10 +1285,8 @@ void DojoScene::UpdatePlay(uint64_t deltatime, float dt)
 
 	if (m_guard && m_ninja && m_beat != Beat::Move) {
 		Vector3 p = m_ninja->getPos();
-		m_guard->SetPlayerPos(p);
-		m_guard->SetPlayerCrouch(m_ninja->isCrouching());
 		m_guard->SetPlayerDark(m_dark);
-		if (m_beat == Beat::Door) {
+		if (m_caught < 0.0f) {
 			UpdateSuspicion(dt);
 			// He stops and follows the player with his eyes.
 			if (SeenNow()) {
@@ -1231,9 +1295,6 @@ void DojoScene::UpdatePlay(uint64_t deltatime, float dt)
 			else {
 				m_guard->update(deltatime);
 			}
-		}
-		else if (m_caught < 0.0f) {
-			m_guard->update(deltatime);
 		}
 		float gx = m_guard->getPos().x;
 		float gz = m_guard->getPos().z;
@@ -1529,6 +1590,7 @@ void DojoScene::DrawSet()
 	DrawDojoFloor();
 	DrawFloorPatches();
 	DrawScreens();
+	DrawTables();
 	DrawDojoMesh("dojo_door", kDoorX, -0.53f, kDoorZ - 1.65f, 100.0f, 100.0f, 100.0f, 0.0f);
 	{
 		float pulse = 0.78f + 0.22f * sinf(m_timeSec * 3.0f);
@@ -1552,7 +1614,15 @@ void DojoScene::DrawSet()
 	switch (m_beat) {
 	case Beat::Move: DrawMark(kFirstMarkX, kLaneZ, cyan); break;
 	case Beat::Wood: DrawMark(kWoodOutX, kLaneZ, cyan); break;
-	case Beat::Crouch: DrawMark(kLightOutX, -0.8f, cyan); break;
+	case Beat::Lamp:
+		if (m_lampOut[0]) {
+			DrawMark(kLampOutX, -0.8f, cyan);
+		}
+		else {
+			DrawMark(kLampMarkX, kLampMarkZ, cyan);
+		}
+		break;
+	case Beat::Low: DrawMark(kLowOutX, -0.9f, cyan); break;
 	case Beat::Cover: DrawMark(kScreenOutX, kLaneZ, cyan); break;
 	case Beat::Tile: DrawMark(kTileOutX, kLaneZ, cyan); break;
 	default: break;
@@ -1617,6 +1687,24 @@ void DojoScene::DrawScreens()
 	}
 }
 
+// Low cover. The body is closed, so it looks like something to hide behind.
+void DojoScene::DrawTables()
+{
+	const Color top(0.46f, 0.25f, 0.12f, 1.0f);
+	const Color body(0.28f, 0.15f, 0.08f, 1.0f);
+	const Color iron(0.10f, 0.09f, 0.09f, 1.0f);
+	for (const Solid& solid : kSolids) {
+		if (solid.h >= kLowBelow) {
+			continue;
+		}
+		BoxDrawerDraw(solid.w, 0.10f, solid.d, top, solid.x, solid.h - 0.05f, solid.z);
+		BoxDrawerDraw(solid.w - 0.16f, solid.h - 0.10f, solid.d - 0.10f, body, solid.x, (solid.h - 0.10f) * 0.5f, solid.z);
+		for (int side = -1; side <= 1; side += 2) {
+			BoxDrawerDraw(0.10f, solid.h - 0.10f, solid.d - 0.04f, iron, solid.x + side * (solid.w * 0.5f - 0.40f), (solid.h - 0.10f) * 0.5f, solid.z);
+		}
+	}
+}
+
 void DojoScene::DrawFade()
 {
 	if (m_fade <= 0.0f) {
@@ -1635,6 +1723,7 @@ void DojoScene::DrawHud()
 	const bool test = m_beat == Beat::Door;
 	DojoHudView view;
 	view.test = test;
+	view.watched = m_beat >= Beat::Wood;
 	view.lesson = static_cast<int>(m_beat);
 	view.lessonCount = static_cast<int>(Beat::Door);
 	view.timeSec = m_timeSec;

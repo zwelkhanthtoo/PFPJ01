@@ -9,6 +9,7 @@ inline constexpr float kHudPi = 3.14159265f;
 struct DojoHudView
 {
 	bool test = false;          // the real crossing, not a lesson
+	bool watched = false;       // the guard can find the player: show the eye and the light
 	int lesson = 0;             // 0-based
 	int lessonCount = 0;
 	float timeSec = 0.0f;
@@ -257,7 +258,7 @@ inline void DrawDojoHud(const DojoHudView& view)
 
 	HudDrawProgress(dl, view, kMargin);
 
-	if (view.test) {
+	if (view.watched) {
 		HudDrawWatch(dl, view, sw);
 
 		static float shownLight = 0.0f;

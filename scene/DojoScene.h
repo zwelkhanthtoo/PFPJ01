@@ -32,7 +32,8 @@ private:
 		Move,
 		Scan,
 		Wood,
-		Crouch,
+		Lamp,
+		Low,
 		Cover,
 		Tile,
 		Door,
@@ -93,6 +94,7 @@ private:
 	int m_grab = -1;
 	bool m_noisy = false;
 	bool m_hidden = false;
+	bool m_usedCover = false;
 	float m_lightOnPlayer = 1.0f;
 	bool m_dark = false;
 	// Lamps in the test can be put out. The glow fades between 0 and 1.
@@ -140,6 +142,7 @@ private:
 	void ClampBeat();
 	bool TouchesGuard() const;
 	const Phrase* BeatText() const;
+	const Phrase* FoundText() const;
 	float BeatFloor() const;
 	float BeatCap() const;
 	Vector3 BeatStart() const;
@@ -151,6 +154,7 @@ private:
 	void DrawSet();
 	void DrawFloorPatches();
 	void DrawScreens();
+	void DrawTables();
 	void DrawFade();
 	void DrawWindowLight();
 	void DrawScan();
@@ -170,7 +174,8 @@ private:
 	void DrawLightMarkers();
 	void UpdateSuspicion(float dt);
 	bool OverlapPlayer(float x, float y, float z, float w, float h, float d) const;
-	bool SightBlocked(const Vector3& from, const Vector3& to) const;
+	// Low things only hide a player who crouches.
+	bool SightBlocked(const Vector3& from, const Vector3& to, bool crouching) const;
 	float SightReach(float yaw, float length) const;
 
 };

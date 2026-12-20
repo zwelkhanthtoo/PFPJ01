@@ -230,7 +230,8 @@ float3 LanternLight(float3 worldPos, float3 N, float3 albedo, float turn, out fl
         float reach = lerp(LanternReachAt(first), LanternReachAt(first + 1), ray - first);
         float range = max(LanternColor.w, 0.001f);
         // A little past the cut, so the face of a wall is lit too.
-        if (dist < reach + 0.2f && dist < range)
+        bool open = dist < reach + 0.2f;
+        if (open && dist < range)
         {
             float side = 1.0f - smoothstep(0.72f, 1.0f, off);
             float fade = 1.0f - 0.6f * dist / range;
@@ -239,16 +240,17 @@ float3 LanternLight(float3 worldPos, float3 N, float3 albedo, float turn, out fl
             float rise = (worldPos.y - LanternPos.y) / max(length(LanternPos.xz - worldPos.xz), 0.4f);
             fade *= 1.0f - smoothstep(0.25f, 0.85f, rise);
             light += side * fade * saturate(0.45f + 0.55f * facing) * smoothstep(0.2f, 1.0f, dist);
+        }
 
-            // On the floor, a thin line marks how far he can see the player right now.
-            float limit = LanternEye.y;
-            if (N.y > 0.7f && worldPos.y < 0.5f && dist < limit)
-            {
-                float rim = max(
-                    smoothstep(limit - 0.12f, limit - 0.06f, dist),
-                    smoothstep(0.10f, 0.05f, (1.0f - off) * halfAngle * dist));
-                edgeLine = rim * LanternShape.z * smoothstep(0.6f, 1.6f, dist);
-            }
+        // On the floor, a thin line marks how far he can see the player right now.
+        // It goes past the light of the lantern when the player stands in a lit place.
+        float limit = LanternEye.y;
+        if (open && N.y > 0.7f && worldPos.y < 0.5f && dist < limit)
+        {
+            float rim = max(
+                smoothstep(limit - 0.12f, limit - 0.06f, dist),
+                smoothstep(0.10f, 0.05f, (1.0f - off) * halfAngle * dist));
+            edgeLine = rim * LanternShape.z * smoothstep(0.6f, 1.6f, dist);
         }
     }
     limitLine = (LanternColor.rgb * 0.6f + 0.4f) * edgeLine;

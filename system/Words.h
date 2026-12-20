@@ -68,6 +68,7 @@ namespace Words
 	inline constexpr Phrase CaughtByGuard{ u8"番兵に捕まった", "The guard caught you" };
 	inline constexpr Phrase SpottedByGuard{ u8"番兵に見つかった", "The guard spotted you" };
 	inline constexpr Phrase Time{ u8"タイム", "Time" };
+	inline constexpr Phrase ParTime{ u8"S の目標", "Time for S" };
 	inline constexpr Phrase Noises{ u8"物音", "Noises made" };
 	inline constexpr Phrase Scans{ u8"索敵", "Scans used" };
 	inline constexpr Phrase Times{ u8"%d 回", "%d" };
@@ -96,14 +97,20 @@ namespace Words
 		u8"[A/D] または矢印キーで進みましょう\n光っている目印が目的地です。",
 		"Move with [A/D] or the arrow keys\nGo to the glowing marker." };
 	inline constexpr Phrase LessonScan{
-		u8"[Space] で索敵しましょう\n床の種類と番兵の位置がわかりますが、鐘の音は番兵にも聞こえます。",
-		"Press [Space] to scan\nIt shows the floor and the guard, but he hears the bell too." };
+		u8"[Space] で索敵しましょう\n番兵がこれから歩く道と、明るい床がわかります。鐘の音は近くの番兵にだけ聞こえます。",
+		"Press [Space] to scan\nIt shows where the guard walks next and which floor is lit. He only hears the bell nearby." };
 	inline constexpr Phrase LessonWood{
-		u8"[Shift] を押しながら、しゃがんで進みましょう\nこの床は、立って歩くと音が鳴ります。",
-		"Hold [Shift] to crouch across\nThis floor creaks when you walk." };
-	inline constexpr Phrase LessonCrouch{
-		u8"[Shift] でしゃがみ、光の端を通りましょう\nしゃがんでいれば、遠くの番兵には見つかりません。",
-		"Hold [Shift] and keep to the edge of the light\nA distant guard cannot see you crouching." };
+		u8"[Shift] を押しながら、しゃがんで進みましょう\nこの床は、立って歩くと音が鳴り、番兵が調べに来ます。",
+		"Hold [Shift] to crouch across\nThis floor creaks when you walk, and the guard comes to look." };
+	inline constexpr Phrase LessonLamp{
+		u8"目印まで行き、[E] で灯りを消しましょう\n明るい場所では、遠くの番兵にも見つかります。",
+		"Go to the marker and put out the lamp with [E]\nIn the light, the guard sees you from far away." };
+	inline constexpr Phrase LessonDark{
+		u8"暗いうちに通り抜けましょう\n暗い場所では、提灯の光が届く所までしか見えません。",
+		"Now pass through the dark\nIn the dark, he only sees as far as his lantern shines." };
+	inline constexpr Phrase LessonLow{
+		u8"[Shift] でしゃがみ、低い台の陰を通りましょう\n立つと、台の上から見つかります。",
+		"Hold [Shift] and pass behind the low table\nIf you stand up, he sees you over it." };
 	inline constexpr Phrase LessonCoverMove{
 		u8"屏風の陰に隠れましょう\n番兵が移動しています。",
 		"Hide behind the folding screen\nThe guard is moving." };
@@ -111,19 +118,25 @@ namespace Words
 		u8"番兵が目を離したら、通り抜けましょう\nそれまでは屏風の陰で待ちます。",
 		"Slip past when the guard looks away\nUntil then, wait behind the screen." };
 	inline constexpr Phrase LessonTile{
-		u8"立ち止まらずに走り抜けましょう\n瓦は、上に長くいると音が鳴ります。",
-		"Run across without stopping\nRoof tiles clatter if you stay on them." };
+		u8"止まらずに渡りましょう\n瓦は、上に長くいると音が鳴ります。",
+		"Cross without stopping\nRoof tiles clatter if you stay on them." };
 	inline constexpr Phrase LessonTest{
-		u8"ここからは実戦です。扉を目指しましょう\n暗い場所でしゃがめば、番兵には見つかりません。",
-		"Now for real. Reach the door\nCrouch in the dark and the guard cannot see you." };
+		u8"ここからは実戦です。扉を目指しましょう\n灯りを消し、物陰に隠れて進みましょう。",
+		"Now for real. Reach the door\nPut out the lamps and stay behind cover." };
 
 	// Mistakes
-	inline constexpr Phrase MistakeCloseCrouched{
-		u8"番兵に近づきすぎました\n光の端を通りましょう。",
-		"Too close to the guard\nKeep to the edge of the light." };
+	inline constexpr Phrase MistakeLit{
+		u8"明るい場所で見つかりました\n灯りを消してから通りましょう。",
+		"He saw you in the light\nPut out the lamp before you pass." };
+	inline constexpr Phrase MistakeLantern{
+		u8"提灯の光に入りました\n番兵から離れて通りましょう。",
+		"You stepped into his lantern light\nKeep farther away from him." };
 	inline constexpr Phrase MistakeStanding{
-		u8"立ったままだと見つかります\nしゃがんで通りましょう。",
-		"He saw you standing\nCrouch to get past." };
+		u8"立ったままだと見つかります\n低い台の陰では、しゃがみましょう。",
+		"He saw you standing\nCrouch behind the low table." };
+	inline constexpr Phrase MistakeNoCover{
+		u8"しゃがんでいても、陰から出ると見つかります\n低い台の陰を通りましょう。",
+		"Crouching does not hide you in the open\nStay behind the low table." };
 	inline constexpr Phrase MistakeSeen{
 		u8"見つかりました\n番兵が目を離すまで待ちましょう。",
 		"He saw you\nWait until the guard looks away." };
@@ -134,6 +147,6 @@ namespace Words
 		u8"床が鳴りました\nしゃがむと音を立てずに歩けます。",
 		"The floor creaked\nCrouch to walk without a sound." };
 	inline constexpr Phrase MistakeTile{
-		u8"瓦が鳴りました\n立ち止まらずに走りましょう。",
-		"The tiles clattered\nRun without stopping." };
+		u8"瓦が鳴りました\n止まらずに渡りましょう。",
+		"The tiles clattered\nCross without stopping." };
 }

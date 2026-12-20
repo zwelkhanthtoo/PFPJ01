@@ -6,10 +6,9 @@
 #include	"../system/meshmanager.h"
 
 namespace {
-	constexpr float kSightLen = 6.6f;
-	constexpr float kCrouchSightLen = 4.0f;
-	constexpr float kDarkSightLen = 3.0f;
-	constexpr float kDarkCrouchSightLen = 1.3f;
+	// A lit player is seen from far. In the dark only the lantern shows them.
+	constexpr float kLitSightLen = 9.0f;
+	constexpr float kLanternLen = 5.0f;
 	constexpr float kSightHalf = 0.40f;
 	// The lantern he holds. Match these to the hand when the new model comes in.
 	constexpr float kLanternAhead = 0.75f;
@@ -21,16 +20,16 @@ namespace {
 	constexpr float kSeekSpeed = 5.6f;
 	constexpr float kWalkSpeed = 5.0f;
 	constexpr float kWaySec = 0.85f;
-	constexpr float kLookSec = 1.35f;
+	// He searches a noise by turning this far to each side, this many times.
+	constexpr float kLookSec = 2.0f;
+	constexpr float kLookSide = 1.0472f;
+	constexpr float kLookTimes = 2.0f;
 	constexpr float kLampSpeed = 3.8f;
 	constexpr float kRelightSec = 1.1f;
 
-	float SightLenFor(bool crouching, bool dark)
+	float SightLenFor(bool dark)
 	{
-		if (dark) {
-			return crouching ? kDarkCrouchSightLen : kDarkSightLen;
-		}
-		return crouching ? kCrouchSightLen : kSightLen;
+		return dark ? kLanternLen : kLitSightLen;
 	}
 }
 
@@ -41,10 +40,8 @@ void guard::init()
 	m_mode = Mode::Post;
 	m_suspicion = 0.0f;
 	m_wasAlerted = false;
-	m_playerCrouch = false;
 	m_playerDark = false;
-	m_sightLen = kSightLen;
-	m_glanceSec = 0.0f;
+	m_sightLen = kLitSightLen;
 	m_relit = false;
 	m_walk.clear();
 	m_way.clear();
@@ -89,7 +86,8 @@ void guard::Post(Spot at, Spot look, Spot away, float watchSec, const std::vecto
 	m_look = look;
 	m_away = away;
 	m_watchSec = watchSec;
-	m_glanceSec = 0.0f;
+	m_home = at;
+	m_patrols = false;
 	m_suspicion = 0.0f;
 	m_wasAlerted = false;
 	m_returning = false;
@@ -110,25 +108,24 @@ void guard::Post(Spot at, Spot look, Spot away, float watchSec, const std::vecto
 	}
 }
 
-void guard::Patrol(const std::vector<Spot>& way, Spot areaMin, Spot areaMax)
+void guard::SetSearchArea(Spot areaMin, Spot areaMax)
 {
-	m_way = way;
 	m_areaMin = areaMin;
 	m_areaMax = areaMax;
+}
+
+void guard::Patrol(const std::vector<Spot>& way)
+{
+	m_way = way;
+	m_home = way[0];
+	m_patrols = true;
 	m_suspicion = 0.0f;
 	m_wasAlerted = false;
 	m_returning = false;
-	m_glanceSec = 0.0f;
 	m_srt.pos = Vector3(way[0].x, 1.0f, way[0].z);
 	m_wayAt = 1 % way.size();
 	FaceToward(way[m_wayAt].x, way[m_wayAt].z);
 	m_mode = Mode::Patrol;
-}
-
-void guard::Glance(float x, float z, float sec)
-{
-	m_glance = { x, z };
-	m_glanceSec = sec;
 }
 
 bool guard::TurnToward(float x, float z, float dt)
@@ -139,7 +136,11 @@ bool guard::TurnToward(float x, float z, float dt)
 	if (len < 0.04f) {
 		return true;
 	}
-	float want = atan2f(-dz, dx);
+	return TurnYaw(atan2f(-dz, dx), dt);
+}
+
+bool guard::TurnYaw(float want, float dt)
+{
 	float diff = want - m_yaw;
 	const float pi = 3.14159265f;
 	while (diff > pi) {
@@ -181,15 +182,15 @@ bool guard::TakeRelit()
 	return relit;
 }
 
-void guard::Hear(float x, float z, float radius) 
+bool guard::Hear(float x, float z, float radius) 
 {
-	if (m_mode == Mode::Post || m_mode == Mode::Walk || m_mode == Mode::Relight) {
-		return;
+	if (m_mode == Mode::Walk) {
+		return false;
 	}
 	float dx = x - m_srt.pos.x;
 	float dz = z - m_srt.pos.z;
 	if (dx * dx + dz * dz > radius * radius) {
-		return;
+		return false;
 	}
 	m_noise.x = std::clamp(x, m_areaMin.x, m_areaMax.x);
 	m_noise.z = std::clamp(z, m_areaMin.z, m_areaMax.z);
@@ -197,6 +198,7 @@ void guard::Hear(float x, float z, float radius)
 	m_mode = Mode::Seek;
 	m_lookSec = 0.0f;
 	m_wasAlerted = true;
+	return true;
 }
 
 void guard::update(uint64_t delta) 
@@ -208,11 +210,6 @@ void guard::update(uint64_t delta)
 
 	switch (m_mode) {
 	case Mode::Post:
-		if (m_glanceSec > 0.0f) {
-			m_glanceSec -= dt;
-			TurnToward(m_glance.x, m_glance.z, dt);
-			break;
-		}
 		if (m_watchSec > 0.0f) {
 			m_watchLeft -= dt;
 			if (m_watchLeft <= 0.0f) {
@@ -261,30 +258,46 @@ void guard::update(uint64_t delta)
 			m_mode = Mode::Patrol;
 		}
 		break;
-	case Mode::Seek:
-		FaceToward(m_noise.x, m_noise.z);
-		if (MoveToward(m_noise.x, m_noise.z, kSeekSpeed, dt)) {
-			if (m_returning) {
-				m_returning = false;
-				m_wasAlerted = false;
+	case Mode::Seek: {
+		// From beside a wall he steps into the open first, so he does not cut through a screen.
+		Spot goal = m_noise;
+		bool stepOut = !m_returning && m_srt.pos.z > m_areaMax.z + 0.01f;
+		if (stepOut) {
+			goal = { m_srt.pos.x, m_areaMax.z };
+		}
+		FaceToward(goal.x, goal.z);
+		if (!MoveToward(goal.x, goal.z, kSeekSpeed, dt) || stepOut) {
+			break;
+		}
+		if (m_returning) {
+			m_returning = false;
+			m_wasAlerted = false;
+			if (m_patrols) {
 				m_wayAt = 1 % m_way.size();
 				m_mode = Mode::Patrol;
 			}
 			else {
-				m_mode = Mode::Look;
-				m_lookSec = kLookSec;
+				BeginWatch();
 			}
 		}
+		else {
+			m_mode = Mode::Look;
+			m_lookSec = kLookSec;
+			m_lookYaw = m_yaw;
+		}
 		break;
-	case Mode::Look:
-		FaceToward(m_playerPos.x, m_playerPos.z);
+	}
+	case Mode::Look: {
 		m_lookSec -= dt;
+		float turn = 1.0f - m_lookSec / kLookSec;
+		TurnYaw(m_lookYaw + kLookSide * sinf(turn * kLookTimes * 6.2831853f), dt);
 		if (m_lookSec <= 0.0f) {
-			m_noise = m_way[0];
+			m_noise = m_home;
 			m_returning = true;
 			m_mode = Mode::Seek;
 		}
 		break;
+	}
 	case Mode::Patrol: {
 		const Spot& goal = m_way[m_wayAt];
 		FaceToward(goal.x, goal.z);
@@ -298,17 +311,17 @@ void guard::update(uint64_t delta)
 	}
 	}
 
-	float want = SightLenFor(m_playerCrouch, m_playerDark);
+	float want = SightLenFor(m_playerDark);
 	m_sightLen += (want - m_sightLen) * (1.0f - expf(-dt * 14.0f));
 	m_srt.pos.y = 1.0f;
 }
 
-bool guard::InCone(const Vector3& playerPos, bool crouching, bool dark) const 
+bool guard::InCone(const Vector3& playerPos, bool dark) const 
 {
 	float dx = playerPos.x - m_srt.pos.x;
 	float dz = playerPos.z - m_srt.pos.z;
 	float dist = sqrtf(dx * dx + dz * dz);
-	float maxLen = SightLenFor(crouching, dark);
+	float maxLen = SightLenFor(dark);
 	if (dist < 0.35f || dist > maxLen) {
 		return false;
 	}
@@ -328,23 +341,29 @@ Vector3 guard::LanternPos() const
 		m_srt.pos.z - sn * kLanternAhead - cs * kLanternSide);
 }
 
-// Light from the lantern at a point, before walls. The same shape as in vertexLightingPS.
-float guard::LanternAt(const Vector3& at) const
+std::vector<guard::Spot> guard::NextPath() const
 {
-	if (m_mode == Mode::Walk) {
-		return 0.0f;
+	std::vector<Spot> path{ { m_srt.pos.x, m_srt.pos.z } };
+	switch (m_mode) {
+	case Mode::Walk:
+	case Mode::Relight:
+		path.insert(path.end(), m_walk.begin() + m_walkAt, m_walk.end());
+		break;
+	case Mode::Patrol:
+	case Mode::Pause:
+		path.push_back(m_way[m_wayAt]);
+		path.push_back(m_way[(m_wayAt + 1) % m_way.size()]);
+		break;
+	case Mode::Seek:
+		path.push_back(m_noise);
+		break;
+	case Mode::Look:
+		path.push_back(m_home);
+		break;
+	default:
+		break;
 	}
-	float dx = at.x - m_srt.pos.x;
-	float dz = at.z - m_srt.pos.z;
-	float dist = sqrtf(dx * dx + dz * dz);
-	if (dist < 0.35f || dist > kSightLen) {
-		return 0.0f;
-	}
-	float front = (dx * cosf(m_yaw) - dz * sinf(m_yaw)) / dist;
-	if (front < cosf(kSightHalf)) {
-		return 0.0f;
-	}
-	return 1.3f * (1.0f - 0.5f * dist / kSightLen);
+	return path;
 }
 
 // Where the lantern is and which way it shines, for its shadow map.
@@ -374,14 +393,14 @@ void guard::ApplyLantern(float timeSec) const
 	lantern.color[0] = 1.0f;
 	lantern.color[1] = alert ? 0.26f : 0.74f;
 	lantern.color[2] = alert ? 0.12f : 0.40f;
-	lantern.color[3] = kSightLen;
+	lantern.color[3] = kLanternLen;
 	lantern.shape[0] = kSightHalf;
 	lantern.shape[1] = kLanternGlow;
 	lantern.shape[2] = duty ? (alert ? 0.9f : 0.6f) : 0.0f;
 	for (int i = 0; i < kLanternRays; ++i) {
 		float t = static_cast<float>(i) / static_cast<float>(kLanternRays - 1);
 		float yaw = m_yaw + kSightHalf * (t * 2.0f - 1.0f);
-		lantern.reach[i] = m_reach ? m_reach(yaw, kSightLen) : kSightLen;
+		lantern.reach[i] = m_reach ? m_reach(yaw, kLitSightLen) : kLitSightLen;
 	}
 	Renderer::SetLantern(lantern);
 }

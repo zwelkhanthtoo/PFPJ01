@@ -13,6 +13,7 @@ struct RunResult {
 	bool alerted = false;
 	const char* returnScene = "DojoScene";
 	float lookMiss = -1.0f;
+	float parSec = 0.0f;                   // an S needs a time under this; 0 = no limit
 };
 
 class RunResultData {

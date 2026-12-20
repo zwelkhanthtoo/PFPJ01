@@ -129,6 +129,10 @@ void ResultScene::draw(uint64_t)
 		line(Words::Noises, value);
 		snprintf(value, sizeof(value), Tr(Words::Times), result.scanCount);
 		line(Words::Scans, value);
+		if (result.parSec > 0.0f) {
+			snprintf(value, sizeof(value), Tr(Words::Seconds), result.parSec);
+			line(Words::ParTime, value);
+		}
 	}
 	if (result.lookMiss >= 0.0f) {
 		snprintf(value, sizeof(value), "%.1f", result.lookMiss);
